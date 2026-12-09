@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outpatient Medical Cost (demo)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f7;
+  --surface-1: #fcfcfb;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11,11,11,0.10);
+  --wash: rgba(11,11,11,0.04);
+  --accent: #2a78d6;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+  --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+  --seq-0: #f0efec; --seq-1: #cde2fb; --seq-2: #9ec5f4; --seq-3: #6da7ec; --seq-4: #3987e5; --seq-5: #256abf; --seq-6: #184f95;
+  --warning: #fab219;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface-1: #1a1a19;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.05);
+    --accent: #3987e5;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+    --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+    --seq-0: #383835; --seq-1: #104281; --seq-2: #184f95; --seq-3: #1c5cab; --seq-4: #256abf; --seq-5: #2a78d6; --seq-6: #3987e5;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface-1: #1a1a19;
+  --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
+  --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --wash: rgba(255,255,255,0.05);
+  --accent: #3987e5;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+  --s5: #d55181; --s6: #008300; --s7: #9085e9; --s8: #e66767;
+  --seq-0: #383835; --seq-1: #104281; --seq-2: #184f95; --seq-3: #1c5cab; --seq-4: #256abf; --seq-5: #2a78d6; --seq-6: #3987e5;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--text-primary);
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1180px; margin: 0 auto; padding-block: 32px 64px;
+  padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
+h1 { font-size: 26px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 16px; font-weight: 600; margin: 0 0 2px; }
+.sub { color: var(--text-secondary); margin: 0; }
+.muted { color: var(--text-muted); }
+header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 20px; }
+.theme-btn { border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary);
+  border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 12px 16px;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 16px;
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; }
+.filters > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.filters .label { color: var(--text-muted); font-size: 12px; margin-right: 6px; }
+.chips, .seg { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.chip, .seg button { border: 1px solid var(--border); background: transparent; color: var(--text-secondary);
+  border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+.chip[aria-pressed="false"] { opacity: 0.45; }
+.chip[aria-pressed="false"] .dot { background: transparent !important; outline: 1px solid var(--text-muted); }
+.seg button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+.chip:hover, .seg button:hover { background: var(--wash); }
+.seg button[aria-pressed="true"]:hover { background: var(--text-primary); }
+
+.tiles { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.tile, .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.tile .k { color: var(--text-secondary); font-size: 13px; }
+.tile .v { font-size: 28px; font-weight: 600; margin-top: 4px; }
+.tile.hero .v { font-size: 48px; line-height: 1.1; }
+.tile .n { color: var(--text-muted); font-size: 12px; margin-top: 4px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.card { margin-bottom: 16px; }
+.card-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--text-secondary); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.legend i.partial { background: repeating-linear-gradient(135deg, var(--text-muted) 0 2px, transparent 2px 5px); }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { fill: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.chart .val { fill: var(--text-secondary); font-size: 11px; }
+.tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  min-width: 180px; z-index: 20; display: none; }
+.tip b { display: block; margin-bottom: 4px; }
+.tip .row { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.tip .row span:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+.tip .row i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+.tip .tot { border-top: 1px solid var(--grid); margin-top: 4px; padding-top: 4px; font-weight: 600; }
+.tip .note { color: var(--text-muted); margin-top: 4px; max-width: 240px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { color: var(--text-muted); font-weight: 500; font-size: 12px; }
+td { font-variant-numeric: tabular-nums; }
+tfoot td { font-weight: 600; border-bottom: none; }
+.scroll { overflow-x: auto; }
+.matrix td { padding: 4px 6px; font-size: 12px; min-width: 64px; }
+.matrix td.cell { border-bottom: 2px solid var(--surface-1); border-right: 2px solid var(--surface-1); }
+.matrix td.empty { color: var(--text-muted); }
+.swatch { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+details { margin-top: 10px; }
+.card-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+.save-btn { border: 1px solid var(--border); background: transparent; color: var(--text-secondary);
+  border-radius: 8px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.save-btn:hover { background: var(--wash); }
+.exporting details, .exporting .card-actions { display: none !important; }
+.img-box { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,0.45); display: grid; place-items: center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.img-panel { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+  max-width: min(1000px, 100%); display: grid; gap: 12px; }
+.img-panel img { max-width: 100%; max-height: 65vh; object-fit: contain; border: 1px solid var(--grid); border-radius: 8px; justify-self: center; }
+.img-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.img-actions #imgStatus { margin-right: auto; font-size: 12px; }
+.save-btn:focus-visible, .chip:focus-visible, .seg button:focus-visible, .theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.export-caption { color: var(--text-muted); font-size: 12px; margin: 0 0 10px; }
+summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; }
+.bars .bar-row { display: grid; grid-template-columns: minmax(120px, 34%) 1fr auto; gap: 10px; align-items: center; padding: 4px 0; font-size: 13px; }
+.bars .track { height: 14px; }
+.bars .fill { height: 14px; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
+.bars .num { font-variant-numeric: tabular-nums; color: var(--text-secondary); text-align: right; min-width: 90px; }
+.bars .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-list { margin: 8px 0 0; padding-left: 18px; color: var(--text-secondary); }
+.note-list li { margin: 4px 0; }
+.flag { display: inline-flex; align-items: center; gap: 6px; }
+.flag::before { content: "!"; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--warning); color: #0b0b0b; font-size: 11px; font-weight: 700; }
+.ok::before { content: "✓"; color: var(--text-muted); margin-right: 4px; }
+
+@media (max-width: 860px) {
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .grid2 { grid-template-columns: 1fr; }
+  .tile.hero { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  main { padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .tile.hero .v { font-size: 40px; }
+  .filters { position: static; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Outpatient medical cost</h1>
+      <p class="sub"><strong>Demo with synthetic data.</strong> All people, clinics, diagnoses and amounts are made up; figures do not reflect any real company.</p>
+      <p class="sub" id="coverage"></p>
+    </div>
+    <button class="theme-btn" id="themeBtn" type="button">Dark mode</button>
+  </header>
+
+  <section class="filters" aria-label="Filters">
+    <div><span class="label">Visit type</span><span class="chips" id="visitChips"></span></div>
+    <div><span class="label">Clinic</span><span class="seg" id="panelSeg"></span></div>
+    <div><span class="label">Patient</span><span class="seg" id="whoSeg"></span></div>
+    <div><span class="label">Period</span><span class="seg" id="periodSeg"></span></div>
+  </section>
+
+  <section class="tiles" id="tiles"></section>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Billed by invoice month</h2>
+        <p class="sub">What the TPA invoiced us each month. This is what hits the books.</p>
+      </div>
+      <div class="legend" id="legendInvoice"></div>
+    </div>
+    <div class="chart" id="chartInvoice"></div>
+    <details><summary>View as table</summary><div class="scroll" id="tableInvoice"></div></details>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Cost by treatment month</h2>
+        <p class="sub">When the visit actually happened. This shows real usage trends, independent of billing timing.</p>
+      </div>
+      <div class="legend" id="legendTreatment"></div>
+    </div>
+    <div class="chart" id="chartTreatment"></div>
+    <p class="muted" id="treatmentNote" style="margin:8px 0 0;font-size:12px"></p>
+    <details><summary>View as table</summary><div class="scroll" id="tableTreatment"></div></details>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>Which invoice each treatment month landed in</h2>
+        <p class="sub">Rows are treatment months, columns are invoice months. Read across a row to see how one month of visits was spread over several invoices.</p>
+      </div>
+    </div>
+    <div class="scroll" id="matrix"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>How long until a visit is billed</h2>
+      <p class="sub">Share of cost by months between treatment and invoice.</p>
+      <div class="bars" id="lagBars" style="margin-top:12px"></div>
+    </section>
+    <section class="card">
+      <h2>Employee copay by invoice month</h2>
+      <p class="sub">Employee copay on outpatient GP, dental, optical and pharmacy panel visits.</p>
+      <div class="chart" id="chartCopay" style="margin-top:12px"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>By visit type</h2>
+    <p class="sub" style="margin-bottom:12px">Copay rate = employee copay ÷ (company cost + copay), using invoice months that report copay.</p>
+    <div class="scroll" id="visitTable"></div>
+  </section>
+
+  <section class="card">
+    <h2>Most costly diagnoses</h2>
+    <p class="sub">Company cost over the whole period. Only diagnoses with 10 or more claims are listed.</p>
+    <div class="bars" id="diagBars" style="margin-top:12px"></div>
+  </section>
+
+  <section class="card" data-noexport>
+    <h2>Data notes</h2>
+    <ul class="note-list">
+      <li>This demo uses synthetic invoices generated by make_synthetic.py. Volumes, visit mix, copay rate and costs are invented.</li>
+      <li>Invoice month comes from the file name, not the tab name, so a file that carries an earlier month's tab still counts in the month it was invoiced.</li>
+      <li>Company cost is the amount billed to the company, already net of copay.</li>
+      <li>Copay is shown only where the file has a copayment column. <span id="noCopayNote"></span></li>
+      <li>Non-panel claims rarely show copay: staff claim only the amount after copay, so it never reaches the invoice.</li>
+      <li>Payment and balance rows inside the invoices are left out. No names, IC numbers or staff IDs are stored in this page.</li>
+      <li>Data starts with the first invoice available. Earlier visits billed in these invoices count in the invoice totals but not in the treatment-month chart.</li>
+      <li>Hatched bars mark the latest treatment months, which are still being billed.</li>
+    </ul>
+    <details open><summary>Files read and checks</summary>
+      <div class="scroll" id="sources" style="margin-top:8px"></div>
+      <ul class="note-list" id="warnings"></ul>
+    </details>
+  </section>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="img-box" id="imgBox" hidden role="dialog" aria-modal="true" aria-label="Chart image">
+  <div class="img-panel">
+    <img id="imgPreview" alt="Chart image for email">
+    <p class="muted" style="margin:0">Copy the image and paste it into your email, or right-click it and choose Save image as.</p>
+    <div class="img-actions">
+      <span id="imgStatus" class="muted"></span>
+      <button type="button" class="save-btn" id="imgDownload">Download PNG</button>
+      <button type="button" class="save-btn" id="imgCopy">Copy image</button>
+      <button type="button" class="save-btn" id="imgClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {"built":"09 Dec 2026, 07:43","invoices":["2026-01","2026-02","2026-03","2026-04","2026-05","2026-06","2026-07","2026-08","2026-09","2026-10","2026-11"],"copayTypes":["Dental","Optical","Outpatient GP","Pharmacy"],"noCopayColumn":["2026-05"],"facts":[["2026-01","2025-10","Optical","Panel","Employee",2,641.75,0.0,0],["2026-01","2025-10","Outpatient GP","Non-panel","Employee",3,393.35,0.0,0],["2026-01","2025-10","Outpatient GP","Panel","Dependant",3,271.55,0.0,0],["2026-01","2025-10","Outpatient GP","Panel","Employee",9,1071.6,0.0,0],["2026-01","2025-10","Pharmacy","Panel","Employee",1,20.55,0.0,0],["2026-01","2025-10","Specialist","Panel","Employee",2,536.15,0.0,0],["2026-01","2025-11","Dental","Non-panel","Dependant",1,276.0,0.0,0],["2026-01","2025-11","Dental","Panel","Dependant",7,1109.7,0.0,0],["2026-01","2025-11","Dental","Panel","Employee",12,2813.45,0.0,0],["2026-01","2025-11","Medical exam","Panel","Dependant",1,85.6,0.0,0],["2026-01","2025-11","Medical exam","Panel","Employee",2,382.4,0.0,0],["2026-01","2025-11","Medical officer","Non-panel","Employee",1,37.4,0.0,0],["2026-01","2025-11","Optical","Panel","Dependant",1,339.15,0.0,0],["2026-01","2025-11","Optical","Panel","Employee",4,1423.1,0.0,0],["2026-01","2025-11","Outpatient GP","Non-panel","Dependant",4,438.2,0.0,0],["2026-01","2025-11","Outpatient GP","Non-panel","Employee",5,522.2,0.0,0],["2026-01","2025-11","Outpatient GP","Panel","Dependant",13,1179.25,0.0,0],["2026-01","2025-11","Outpatient GP","Panel","Employee",32,3123.45,0.0,0],["2026-01","2025-11","Specialist","Panel","Dependant",1,321.35,0.0,0],["2026-01","2025-11","Specialist","Panel","Employee",3,862.8,0.0,0],["2026-01","2025-12","Dental","Non-panel","Dependant",2,441.55,0.0,0],["2026-01","2025-12","Dental","Non-panel","Employee",8,1401.4,0.0,0],["2026-01","2025-12","Dental","Panel","Dependant",21,3703.65,0.0,0],["2026-01","2025-12","Dental","Panel","Employee",35,6039.7,0.0,0],["2026-01","2025-12","Medical exam","Non-panel","Dependant",1,123.8,0.0,0],["2026-01","2025-12","Medical exam","Panel","Dependant",5,924.35,0.0,0],["2026-01","2025-12","Medical exam","Panel","Employee",9,1144.6,0.0,0],["2026-01","2025-12","Medical officer","Panel","Employee",4,311.7,0.0,0],["2026-01","2025-12","Optical","Non-panel","Dependant",1,384.25,0.0,0],["2026-01","2025-12","Optical","Non-panel","Employee",5,1813.75,0.0,0],["2026-01","2025-12","Optical","Panel","Dependant",17,6097.9,0.0,0],["2026-01","2025-12","Optical","Panel","Employee",19,7317.4,0.0,0],["2026-01","2025-12","Outpatient GP","Non-panel","Dependant",12,973.35,0.0,0],["2026-01","2025-12","Outpatient GP","Non-panel","Employee",19,1875.95,0.0,0],["2026-01","2025-12","Outpatient GP","Panel","Dependant",61,6113.4,0.0,0],["2026-01","2025-12","Outpatient GP","Panel","Employee",166,17046.0,0.0,0],["2026-01","2025-12","Pharmacy","Non-panel","Dependant",2,107.0,0.0,0],["2026-01","2025-12","Pharmacy","Non-panel","Employee",1,58.7,0.0,0],["2026-01","2025-12","Pharmacy","Panel","Dependant",5,181.9,0.0,0],["2026-01","2025-12","Pharmacy","Panel","Employee",4,230.6,0.0,0],["2026-01","2025-12","Specialist","Non-panel","Employee",1,427.95,0.0,0],["2026-01","2025-12","Specialist","Panel","Dependant",7,1960.7,0.0,0],["2026-01","2025-12","Specialist","Panel","Employee",10,2995.05,0.0,0],["2026-01","2026-01","Dental","Non-panel","Employee",2,497.15,0.0,0],["2026-01","2026-01","Dental","Panel","Dependant",3,443.29,49.26,0],["2026-01","2026-01","Dental","Panel","Employee",13,2468.06,274.24,0],["2026-01","2026-01","Medical exam","Panel","Dependant",1,209.0,0.0,0],["2026-01","2026-01","Medical exam","Panel","Employee",4,596.8,0.0,0],["2026-01","2026-01","Medical officer","Panel","Dependant",1,52.25,0.0,0],["2026-01","2026-01","Medical officer","Panel","Employee",1,61.6,0.0,0],["2026-01","2026-01","Optical","Non-panel","Dependant",1,270.45,0.0,0],["2026-01","2026-01","Optical","Panel","Dependant",2,802.88,89.22,0],["2026-01","2026-01","Optical","Panel","Employee",8,3061.39,340.16,0],["2026-01","2026-01","Outpatient GP","Non-panel","Dependant",1,137.2,0.0,0],["2026-01","2026-01","Outpatient GP","Non-panel","Employee",7,854.45,0.0,0],["2026-01","2026-01","Outpatient GP","Panel","Dependant",15,1473.31,163.69,0],["2026-01","2026-01","Outpatient GP","Panel","Employee",44,3750.67,416.83,0],["2026-01","2026-01","Pharmacy","Non-panel","Dependant",1,60.0,0.0,0],["2026-01","2026-01","Pharmacy","Panel","Dependant",1,14.22,1.58,0],["2026-01","2026-01","Specialist","Non-panel","Dependant",1,361.5,0.0,0],["2026-01","2026-01","Specialist","Panel","Dependant",1,412.9,0.0,0],["2026-01","2026-01","Specialist","Panel","Employee",3,1179.6,0.0,0],["2026-02","2025-10","Dental","Non-panel","Dependant",1,242.95,0.0,0],["2026-02","2025-10","Dental","Panel","Dependant",2,369.05,0.0,0],["2026-02","2025-10","Dental","Panel","Employee",1,231.9,0.0,0],["2026-02","2025-10","Medical exam","Panel","Employee",1,176.4,0.0,0],["2026-02","2025-10","Optical","Panel","Dependant",2,869.35,0.0,0],["2026-02","2025-10","Optical","Panel","Employee",2,780.2,0.0,0],["2026-02","2025-10","Outpatient GP","Panel","Dependant",4,262.5,0.0,0],["2026-02","2025-10","Outpatient GP","Panel","Employee",8,686.85,0.0,0],["2026-02","2025-11","Dental","Panel","Dependant",1,126.75,0.0,0],["2026-02","2025-11","Dental","Panel","Employee",3,595.75,0.0,0],["2026-02","2025-11","Medical exam","Panel","Employee",2,219.2,0.0,0],["2026-02","2025-11","Medical officer","Panel","Employee",1,67.3,0.0,0],["2026-02","2025-11","Optical","Panel","Dependant",5,2022.8,0.0,0],["2026-02","2025-11","Optical","Panel","Employee",2,1044.7,0.0,0],["2026-02","2025-11","Outpatient GP","Non-panel","Dependant",2,209.1,0.0,0],["2026-02","2025-11","Outpatient GP","Non-panel","Employee",6,596.7,0.0,0],["2026-02","2025-11","Outpatient GP","Panel","Dependant",9,641.5,0.0,0],["2026-02","2025-11","Outpatient GP","Panel","Employee",17,1533.7,0.0,0],["2026-02","2025-11","Pharmacy","Panel","Employee",1,36.75,0.0,0],["2026-02","2025-11","Specialist","Panel","Dependant",1,236.35,0.0,0],["2026-02","2025-12","Dental","Non-panel","Employee",1,256.35,0.0,0],["2026-02","2025-12","Dental","Panel","Dependant",2,510.75,0.0,0],["2026-02","2025-12","Dental","Panel","Employee",12,2492.9,0.0,0],["2026-02","2025-12","Medical exam","Non-panel","Employee",1,202.1,0.0,0],["2026-02","2025-12","Medical exam","Panel","Dependant",1,210.85,0.0,0],["2026-02","2025-12","Medical officer","Non-panel","Employee",2,143.65,0.0,0],["2026-02","2025-12","Medical officer","Panel","Employee",2,92.25,0.0,0],["2026-02","2025-12","Optical","Non-panel","Dependant",1,560.35,0.0,0],["2026-02","2025-12","Optical","Non-panel","Employee",2,852.15,0.0,0],["2026-02","2025-12","Optical","Panel","Dependant",7,2587.5,0.0,0],["2026-02","2025-12","Optical","Panel","Employee",5,2037.95,0.0,0],["2026-02","2025-12","Outpatient GP","Non-panel","Dependant",6,429.8,0.0,0],["2026-02","2025-12","Outpatient GP","Non-panel","Employee",9,1165.75,0.0,0],["2026-02","2025-12","Outpatient GP","Panel","Dependant",28,3004.4,0.0,0],["2026-02","2025-12","Outpatient GP","Panel","Employee",60,6421.05,0.0,0],["2026-02","2025-12","Pharmacy","Panel","Employee",2,60.1,0.0,0],["2026-02","2025-12","Specialist","Panel","Employee",2,568.1,0.0,0],["2026-02","2026-01","Dental","Non-panel","Dependant",6,1190.15,0.0,0],["2026-02","2026-01","Dental","Non-panel","Employee",5,1302.3,0.0,0],["2026-02","2026-01","Dental","Panel","Dependant",18,3177.91,353.14,0],["2026-02","2026-01","Dental","Panel","Employee",50,8657.2,962.0,0],["2026-02","2026-01","Medical exam","Non-panel","Employee",1,158.6,0.0,0],["2026-02","2026-01","Medical exam","Panel","Dependant",2,262.45,0.0,0],["2026-02","2026-01","Medical exam","Panel","Employee",9,1353.15,0.0,0],["2026-02","2026-01","Medical officer","Panel","Dependant",1,43.1,0.0,0],["2026-02","2026-01","Medical officer","Panel","Employee",2,112.2,0.0,0],["2026-02","2026-01","Optical","Non-panel","Dependant",3,1250.4,0.0,0],["2026-02","2026-01","Optical","Non-panel","Employee",8,3228.45,0.0,0],["2026-02","2026-01","Optical","Panel","Dependant",17,5471.67,607.98,0],["2026-02","2026-01","Optical","Panel","Employee",38,13676.01,1519.59,0],["2026-02","2026-01","Outpatient GP","Non-panel","Dependant",13,1375.3,0.0,0],["2026-02","2026-01","Outpatient GP","Non-panel","Employee",42,4061.15,0.0,0],["2026-02","2026-01","Outpatient GP","Panel","Dependant",85,7048.45,783.3,0],["2026-02","2026-01","Outpatient GP","Panel","Employee",191,16164.01,1796.29,0],["2026-02","2026-01","Pharmacy","Non-panel","Dependant",2,118.5,0.0,0],["2026-02","2026-01","Pharmacy","Non-panel","Employee",3,109.2,0.0,0],["2026-02","2026-01","Pharmacy","Panel","Dependant",1,27.36,3.04,0],["2026-02","2026-01","Pharmacy","Panel","Employee",7,257.51,28.64,0],["2026-02","2026-01","Specialist","Non-panel","Employee",3,1020.05,0.0,0],["2026-02","2026-01","Specialist","Panel","Employee",3,946.35,0.0,0],["2026-02","2026-02","Dental","Non-panel","Employee",2,433.9,0.0,0],["2026-02","2026-02","Dental","Panel","Dependant",8,1552.89,172.56,0],["2026-02","2026-02","Dental","Panel","Employee",20,3941.71,437.99,0],["2026-02","2026-02","Medical exam","Non-panel","Employee",1,175.25,0.0,0],["2026-02","2026-02","Medical exam","Panel","Dependant",2,320.85,0.0,0],["2026-02","2026-02","Medical exam","Panel","Employee",6,903.0,0.0,0],["2026-02","2026-02","Medical officer","Panel","Employee",4,247.7,0.0,0],["2026-02","2026-02","Optical","Non-panel","Employee",1,239.05,0.0,0],["2026-02","2026-02","Optical","Panel","Dependant",9,2769.78,307.77,0],["2026-02","2026-02","Optical","Panel","Employee",14,4993.09,554.81,0],["2026-02","2026-02","Outpatient GP","Non-panel","Dependant",8,832.0,0.0,0],["2026-02","2026-02","Outpatient GP","Non-panel","Employee",12,1204.75,0.0,0],["2026-02","2026-02","Outpatient GP","Panel","Dependant",36,2980.32,331.18,0],["2026-02","2026-02","Outpatient GP","Panel","Employee",100,9406.22,1045.23,0],["2026-02","2026-02","Pharmacy","Non-panel","Employee",2,147.85,0.0,0],["2026-02","2026-02","Pharmacy","Panel","Employee",3,119.65,13.3,0],["2026-02","2026-02","Specialist","Panel","Employee",6,1408.65,0.0,0],["2026-03","2025-11","Dental","Panel","Dependant",1,263.25,0.0,0],["2026-03","2025-11","Dental","Panel","Employee",4,490.55,0.0,0],["2026-03","2025-11","Medical exam","Panel","Employee",1,95.15,0.0,0],["2026-03","2025-11","Optical","Non-panel","Dependant",1,382.35,0.0,0],["2026-03","2025-11","Optical","Panel","Dependant",3,1484.75,0.0,0],["2026-03","2025-11","Optical","Panel","Employee",1,322.85,0.0,0],["2026-03","2025-11","Outpatient GP","Non-panel","Employee",1,94.05,0.0,0],["2026-03","2025-11","Outpatient GP","Panel","Dependant",6,701.15,0.0,0],["2026-03","2025-11","Outpatient GP","Panel","Employee",8,732.55,0.0,0],["2026-03","2025-12","Dental","Non-panel","Employee",2,399.1,0.0,0],["2026-03","2025-12","Dental","Panel","Dependant",2,451.7,0.0,0],["2026-03","2025-12","Dental","Panel","Employee",5,922.5,0.0,0],["2026-03","2025-12","Medical exam","Non-panel","Dependant",1,112.15,0.0,0],["2026-03","2025-12","Medical exam","Panel","Dependant",1,205.1,0.0,0],["2026-03","2025-12","Medical officer","Panel","Dependant",1,39.35,0.0,0],["2026-03","2025-12","Optical","Panel","Dependant",2,895.55,0.0,0],["2026-03","2025-12","Optical","Panel","Employee",3,1390.6,0.0,0],["2026-03","2025-12","Outpatient GP","Non-panel","Employee",8,831.1,0.0,0],["2026-03","2025-12","Outpatient GP","Panel","Dependant",4,317.15,0.0,0],["2026-03","2025-12","Outpatient GP","Panel","Employee",20,2122.0,0.0,0],["2026-03","2025-12","Pharmacy","Panel","Employee",1,38.5,0.0,0],["2026-03","2026-01","Dental","Non-panel","Employee",2,223.95,0.0,0],["2026-03","2026-01","Dental","Panel","Dependant",4,755.05,83.9,0],["2026-03","2026-01","Dental","Panel","Employee",7,1298.82,144.33,0],["2026-03","2026-01","Medical exam","Panel","Employee",1,209.3,0.0,0],["2026-03","2026-01","Medical officer","Non-panel","Employee",1,44.65,0.0,0],["2026-03","2026-01","Optical","Panel","Dependant",2,946.08,105.12,0],["2026-03","2026-01","Optical","Panel","Employee",4,1343.83,149.32,0],["2026-03","2026-01","Outpatient GP","Non-panel","Dependant",2,181.7,0.0,0],["2026-03","2026-01","Outpatient GP","Non-panel","Employee",5,462.1,0.0,0],["2026-03","2026-01","Outpatient GP","Panel","Dependant",12,1320.72,146.78,0],["2026-03","2026-01","Outpatient GP","Panel","Employee",24,2028.63,225.42,0],["2026-03","2026-01","Specialist","Panel","Dependant",1,164.25,0.0,0],["2026-03","2026-01","Specialist","Panel","Employee",2,655.95,0.0,0],["2026-03","2026-02","Dental","Non-panel","Dependant",2,586.15,0.0,0],["2026-03","2026-02","Dental","Non-panel","Employee",4,1032.85,0.0,0],["2026-03","2026-02","Dental","Panel","Dependant",13,2197.64,244.21,0],["2026-03","2026-02","Dental","Panel","Employee",24,3935.83,437.37,0],["2026-03","2026-02","Medical exam","Non-panel","Employee",1,216.35,0.0,0],["2026-03","2026-02","Medical exam","Panel","Dependant",3,409.6,0.0,0],["2026-03","2026-02","Medical exam","Panel","Employee",6,979.75,0.0,0],["2026-03","2026-02","Medical officer","Panel","Dependant",1,37.25,0.0,0],["2026-03","2026-02","Medical officer","Panel","Employee",3,164.35,0.0,0],["2026-03","2026-02","Optical","Non-panel","Dependant",3,1441.15,0.0,0],["2026-03","2026-02","Optical","Non-panel","Employee",1,573.3,0.0,0],["2026-03","2026-02","Optical","Panel","Dependant",12,4926.31,547.39,0],["2026-03","2026-02","Optical","Panel","Employee",46,16872.08,1874.77,0],["2026-03","2026-02","Outpatient GP","Non-panel","Dependant",12,1428.05,0.0,0],["2026-03","2026-02","Outpatient GP","Non-panel","Employee",16,1535.35,0.0,0],["2026-03","2026-02","Outpatient GP","Panel","Dependant",73,6576.28,730.77,0],["2026-03","2026-02","Outpatient GP","Panel","Employee",165,14623.35,1625.05,0],["2026-03","2026-02","Pharmacy","Non-panel","Employee",1,66.6,0.0,0],["2026-03","2026-02","Pharmacy","Panel","Dependant",3,149.13,16.57,0],["2026-03","2026-02","Pharmacy","Panel","Employee",5,205.82,22.88,0],["2026-03","2026-02","Specialist","Panel","Dependant",5,1540.95,0.0,0],["2026-03","2026-02","Specialist","Panel","Employee",6,1861.5,0.0,0],["2026-03","2026-03","Dental","Non-panel","Dependant",2,431.1,0.0,0],["2026-03","2026-03","Dental","Non-panel","Employee",4,786.4,0.0,0],["2026-03","2026-03","Dental","Panel","Dependant",4,465.61,51.74,0],["2026-03","2026-03","Dental","Panel","Employee",13,2084.63,231.67,0],["2026-03","2026-03","Medical exam","Non-panel","Employee",2,320.1,0.0,0],["2026-03","2026-03","Medical exam","Panel","Dependant",1,174.5,0.0,0],["2026-03","2026-03","Medical exam","Panel","Employee",4,585.75,0.0,0],["2026-03","2026-03","Medical officer","Panel","Dependant",2,105.9,0.0,0],["2026-03","2026-03","Medical officer","Panel","Employee",2,102.95,0.0,0],["2026-03","2026-03","Optical","Non-panel","Dependant",1,258.6,0.0,0],["2026-03","2026-03","Optical","Non-panel","Employee",2,674.9,0.0,0],["2026-03","2026-03","Optical","Panel","Dependant",5,1598.08,177.57,0],["2026-03","2026-03","Optical","Panel","Employee",16,5626.48,625.17,0],["2026-03","2026-03","Outpatient GP","Non-panel","Dependant",9,849.1,0.0,0],["2026-03","2026-03","Outpatient GP","Non-panel","Employee",5,467.3,0.0,0],["2026-03","2026-03","Outpatient GP","Panel","Dependant",33,3232.62,359.28,0],["2026-03","2026-03","Outpatient GP","Panel","Employee",98,8745.98,971.92,0],["2026-03","2026-03","Pharmacy","Panel","Dependant",1,36.45,4.05,0],["2026-03","2026-03","Pharmacy","Panel","Employee",6,296.0,32.9,0],["2026-03","2026-03","Specialist","Non-panel","Employee",2,796.4,0.0,0],["2026-03","2026-03","Specialist","Panel","Dependant",1,336.75,0.0,0],["2026-03","2026-03","Specialist","Panel","Employee",2,676.55,0.0,0],["2026-04","2025-12","Dental","Panel","Dependant",2,495.2,0.0,0],["2026-04","2025-12","Dental","Panel","Employee",2,393.85,0.0,0],["2026-04","2025-12","Medical exam","Panel","Employee",1,109.05,0.0,0],["2026-04","2025-12","Optical","Panel","Dependant",1,198.45,0.0,0],["2026-04","2025-12","Optical","Panel","Employee",1,345.15,0.0,0],["2026-04","2025-12","Outpatient GP","Non-panel","Dependant",2,143.85,0.0,0],["2026-04","2025-12","Outpatient GP","Non-panel","Employee",1,136.75,0.0,0],["2026-04","2025-12","Outpatient GP","Panel","Dependant",2,167.55,0.0,0],["2026-04","2025-12","Outpatient GP","Panel","Employee",8,860.0,0.0,0],["2026-04","2026-01","Dental","Non-panel","Employee",1,307.75,0.0,0],["2026-04","2026-01","Dental","Panel","Employee",4,670.32,74.48,0],["2026-04","2026-01","Medical officer","Panel","Employee",1,34.85,0.0,0],["2026-04","2026-01","Optical","Non-panel","Employee",1,485.75,0.0,0],["2026-04","2026-01","Optical","Panel","Dependant",1,466.74,51.86,0],["2026-04","2026-01","Optical","Panel","Employee",1,528.39,58.71,0],["2026-04","2026-01","Outpatient GP","Non-panel","Dependant",1,157.85,0.0,0],["2026-04","2026-01","Outpatient GP","Panel","Dependant",2,106.16,11.79,0],["2026-04","2026-01","Outpatient GP","Panel","Employee",8,721.78,80.22,0],["2026-04","2026-01","Pharmacy","Panel","Employee",3,127.66,14.19,0],["2026-04","2026-01","Specialist","Panel","Employee",1,235.15,0.0,0],["2026-04","2026-02","Dental","Non-panel","Dependant",1,140.75,0.0,0],["2026-04","2026-02","Dental","Panel","Dependant",4,771.51,85.74,0],["2026-04","2026-02","Dental","Panel","Employee",6,923.61,102.64,0],["2026-04","2026-02","Medical exam","Panel","Dependant",1,127.55,0.0,0],["2026-04","2026-02","Optical","Panel","Employee",2,880.02,97.78,0],["2026-04","2026-02","Outpatient GP","Non-panel","Dependant",2,202.95,0.0,0],["2026-04","2026-02","Outpatient GP","Non-panel","Employee",1,86.4,0.0,0],["2026-04","2026-02","Outpatient GP","Panel","Dependant",8,843.47,93.73,0],["2026-04","2026-02","Outpatient GP","Panel","Employee",16,1318.76,146.59,0],["2026-04","2026-02","Pharmacy","Panel","Employee",2,126.85,14.1,0],["2026-04","2026-02","Specialist","Non-panel","Employee",1,302.2,0.0,0],["2026-04","2026-02","Specialist","Panel","Employee",1,317.9,0.0,0],["2026-04","2026-03","Dental","Non-panel","Dependant",2,323.1,0.0,0],["2026-04","2026-03","Dental","Non-panel","Employee",5,1192.8,0.0,0],["2026-04","2026-03","Dental","Panel","Dependant",11,1913.74,212.66,0],["2026-04","2026-03","Dental","Panel","Employee",17,2748.5,305.4,0],["2026-04","2026-03","Medical exam","Non-panel","Dependant",1,105.05,0.0,0],["2026-04","2026-03","Medical exam","Non-panel","Employee",1,159.3,0.0,0],["2026-04","2026-03","Medical exam","Panel","Dependant",4,528.9,0.0,0],["2026-04","2026-03","Medical exam","Panel","Employee",8,1180.85,0.0,0],["2026-04","2026-03","Medical officer","Panel","Dependant",2,89.1,0.0,0],["2026-04","2026-03","Medical officer","Panel","Employee",1,64.25,0.0,0],["2026-04","2026-03","Optical","Non-panel","Dependant",5,1798.55,0.0,0],["2026-04","2026-03","Optical","Non-panel","Employee",4,1736.1,0.0,0],["2026-04","2026-03","Optical","Panel","Dependant",8,3312.9,368.1,0],["2026-04","2026-03","Optical","Panel","Employee",31,11121.51,1235.74,0],["2026-04","2026-03","Outpatient GP","Non-panel","Dependant",13,1243.65,0.0,0],["2026-04","2026-03","Outpatient GP","Non-panel","Employee",13,1041.4,0.0,0],["2026-04","2026-03","Outpatient GP","Panel","Dependant",74,6105.82,678.53,0],["2026-04","2026-03","Outpatient GP","Panel","Employee",130,11764.15,1307.35,0],["2026-04","2026-03","Pharmacy","Panel","Dependant",2,70.56,7.84,0],["2026-04","2026-03","Pharmacy","Panel","Employee",2,66.82,7.43,0],["2026-04","2026-03","Specialist","Panel","Dependant",4,1244.5,0.0,0],["2026-04","2026-03","Specialist","Panel","Employee",7,1729.15,0.0,0],["2026-04","2026-04","Dental","Non-panel","Dependant",1,315.85,0.0,0],["2026-04","2026-04","Dental","Non-panel","Employee",3,473.8,0.0,0],["2026-04","2026-04","Dental","Panel","Dependant",5,977.12,108.58,0],["2026-04","2026-04","Dental","Panel","Employee",8,1391.83,154.67,0],["2026-04","2026-04","Medical exam","Panel","Dependant",4,529.25,0.0,0],["2026-04","2026-04","Medical exam","Panel","Employee",6,847.55,0.0,0],["2026-04","2026-04","Medical officer","Non-panel","Employee",1,45.25,0.0,0],["2026-04","2026-04","Medical officer","Panel","Dependant",1,72.2,0.0,0],["2026-04","2026-04","Medical officer","Panel","Employee",1,77.35,0.0,0],["2026-04","2026-04","Optical","Non-panel","Dependant",1,451.15,0.0,0],["2026-04","2026-04","Optical","Non-panel","Employee",4,1565.5,0.0,0],["2026-04","2026-04","Optical","Panel","Dependant",3,748.76,83.19,0],["2026-04","2026-04","Optical","Panel","Employee",11,3573.13,397.02,0],["2026-04","2026-04","Outpatient GP","Non-panel","Dependant",1,75.1,0.0,0],["2026-04","2026-04","Outpatient GP","Non-panel","Employee",12,1157.6,0.0,0],["2026-04","2026-04","Outpatient GP","Panel","Dependant",33,2758.47,306.53,0],["2026-04","2026-04","Outpatient GP","Panel","Employee",60,4891.11,543.54,0],["2026-04","2026-04","Pharmacy","Panel","Employee",3,148.86,16.54,0],["2026-04","2026-04","Specialist","Non-panel","Employee",1,185.65,0.0,0],["2026-04","2026-04","Specialist","Panel","Employee",3,928.05,0.0,0],["2026-05","2026-01","Dental","Panel","Employee",2,346.95,0.0,2],["2026-05","2026-01","Outpatient GP","Non-panel","Employee",1,120.65,0.0,1],["2026-05","2026-01","Outpatient GP","Panel","Dependant",2,166.81,0.0,2],["2026-05","2026-01","Outpatient GP","Panel","Employee",3,284.76,0.0,3],["2026-05","2026-02","Dental","Non-panel","Dependant",1,172.6,0.0,1],["2026-05","2026-02","Dental","Non-panel","Employee",1,157.2,0.0,1],["2026-05","2026-02","Dental","Panel","Employee",2,448.11,0.0,2],["2026-05","2026-02","Outpatient GP","Panel","Dependant",3,190.71,0.0,3],["2026-05","2026-02","Outpatient GP","Panel","Employee",2,195.07,0.0,2],["2026-05","2026-02","Pharmacy","Panel","Employee",1,45.85,0.0,1],["2026-05","2026-02","Specialist","Panel","Employee",1,240.0,0.0,1],["2026-05","2026-03","Dental","Non-panel","Employee",1,215.75,0.0,1],["2026-05","2026-03","Dental","Panel","Employee",3,590.4,0.0,3],["2026-05","2026-03","Medical exam","Non-panel","Dependant",1,197.55,0.0,1],["2026-05","2026-03","Medical exam","Panel","Employee",1,194.6,0.0,1],["2026-05","2026-03","Medical officer","Panel","Employee",1,35.7,0.0,1],["2026-05","2026-03","Optical","Panel","Employee",3,1122.39,0.0,3],["2026-05","2026-03","Outpatient GP","Non-panel","Dependant",2,125.0,0.0,2],["2026-05","2026-03","Outpatient GP","Non-panel","Employee",3,270.75,0.0,3],["2026-05","2026-03","Outpatient GP","Panel","Dependant",6,557.4,0.0,6],["2026-05","2026-03","Outpatient GP","Panel","Employee",12,1028.12,0.0,12],["2026-05","2026-03","Pharmacy","Non-panel","Employee",1,53.75,0.0,1],["2026-05","2026-03","Pharmacy","Panel","Dependant",1,38.34,0.0,1],["2026-05","2026-03","Specialist","Non-panel","Employee",1,411.25,0.0,1],["2026-05","2026-03","Specialist","Panel","Employee",1,315.1,0.0,1],["2026-05","2026-04","Dental","Non-panel","Dependant",3,578.5,0.0,3],["2026-05","2026-04","Dental","Non-panel","Employee",3,507.75,0.0,3],["2026-05","2026-04","Dental","Panel","Dependant",12,1936.29,0.0,12],["2026-05","2026-04","Dental","Panel","Employee",17,3247.16,0.0,17],["2026-05","2026-04","Medical exam","Non-panel","Employee",2,257.05,0.0,2],["2026-05","2026-04","Medical exam","Panel","Employee",5,686.6,0.0,5],["2026-05","2026-04","Medical officer","Panel","Employee",2,80.7,0.0,2],["2026-05","2026-04","Optical","Non-panel","Employee",3,1164.85,0.0,3],["2026-05","2026-04","Optical","Panel","Dependant",7,2268.61,0.0,7],["2026-05","2026-04","Optical","Panel","Employee",26,9962.02,0.0,26],["2026-05","2026-04","Outpatient GP","Non-panel","Dependant",6,677.75,0.0,6],["2026-05","2026-04","Outpatient GP","Non-panel","Employee",20,2241.65,0.0,20],["2026-05","2026-04","Outpatient GP","Panel","Dependant",59,5080.46,0.0,59],["2026-05","2026-04","Outpatient GP","Panel","Employee",115,9981.59,0.0,115],["2026-05","2026-04","Pharmacy","Panel","Dependant",3,111.59,0.0,3],["2026-05","2026-04","Pharmacy","Panel","Employee",5,203.03,0.0,5],["2026-05","2026-04","Specialist","Panel","Dependant",1,384.8,0.0,1],["2026-05","2026-04","Specialist","Panel","Employee",6,1701.5,0.0,6],["2026-05","2026-05","Dental","Non-panel","Dependant",1,149.9,0.0,1],["2026-05","2026-05","Dental","Non-panel","Employee",2,493.4,0.0,2],["2026-05","2026-05","Dental","Panel","Dependant",2,294.48,0.0,2],["2026-05","2026-05","Dental","Panel","Employee",2,234.76,0.0,2],["2026-05","2026-05","Medical exam","Panel","Employee",1,103.1,0.0,1],["2026-05","2026-05","Optical","Panel","Dependant",1,447.75,0.0,1],["2026-05","2026-05","Optical","Panel","Employee",3,1259.36,0.0,3],["2026-05","2026-05","Outpatient GP","Non-panel","Employee",3,334.35,0.0,3],["2026-05","2026-05","Outpatient GP","Panel","Dependant",7,642.65,0.0,7],["2026-05","2026-05","Outpatient GP","Panel","Employee",24,2045.41,0.0,24],["2026-05","2026-05","Pharmacy","Panel","Employee",2,98.86,0.0,2],["2026-05","2026-05","Specialist","Non-panel","Employee",1,429.6,0.0,1],["2026-05","2026-05","Specialist","Panel","Employee",2,610.05,0.0,2],["2026-06","2026-02","Dental","Non-panel","Dependant",1,131.6,0.0,0],["2026-06","2026-02","Dental","Panel","Dependant",1,150.62,16.73,0],["2026-06","2026-02","Dental","Panel","Employee",1,209.25,23.25,0],["2026-06","2026-02","Optical","Non-panel","Dependant",1,547.1,0.0,0],["2026-06","2026-02","Optical","Panel","Employee",2,518.72,57.63,0],["2026-06","2026-02","Outpatient GP","Panel","Dependant",3,248.39,27.61,0],["2026-06","2026-02","Outpatient GP","Panel","Employee",5,455.2,50.6,0],["2026-06","2026-03","Dental","Non-panel","Employee",2,341.9,0.0,0],["2026-06","2026-03","Dental","Panel","Dependant",3,487.8,54.2,0],["2026-06","2026-03","Dental","Panel","Employee",3,568.57,63.18,0],["2026-06","2026-03","Medical exam","Panel","Dependant",1,157.25,0.0,0],["2026-06","2026-03","Optical","Panel","Employee",3,828.44,92.06,0],["2026-06","2026-03","Outpatient GP","Non-panel","Dependant",1,61.5,0.0,0],["2026-06","2026-03","Outpatient GP","Non-panel","Employee",1,128.05,0.0,0],["2026-06","2026-03","Outpatient GP","Panel","Dependant",10,986.02,109.58,0],["2026-06","2026-03","Outpatient GP","Panel","Employee",10,692.36,76.94,0],["2026-06","2026-03","Pharmacy","Panel","Employee",2,76.58,8.52,0],["2026-06","2026-04","Dental","Non-panel","Employee",6,1092.0,0.0,0],["2026-06","2026-04","Dental","Panel","Dependant",1,254.61,28.29,0],["2026-06","2026-04","Dental","Panel","Employee",20,3203.33,355.97,0],["2026-06","2026-04","Medical exam","Panel","Dependant",1,127.65,0.0,0],["2026-06","2026-04","Medical exam","Panel","Employee",3,378.75,0.0,0],["2026-06","2026-04","Medical officer","Panel","Employee",1,50.35,0.0,0],["2026-06","2026-04","Optical","Non-panel","Dependant",2,741.05,0.0,0],["2026-06","2026-04","Optical","Non-panel","Employee",1,374.6,0.0,0],["2026-06","2026-04","Optical","Panel","Dependant",5,1872.67,208.08,0],["2026-06","2026-04","Optical","Panel","Employee",14,5792.61,643.64,0],["2026-06","2026-04","Outpatient GP","Non-panel","Dependant",2,136.4,0.0,0],["2026-06","2026-04","Outpatient GP","Non-panel","Employee",14,1281.9,0.0,0],["2026-06","2026-04","Outpatient GP","Panel","Dependant",29,2618.47,290.98,0],["2026-06","2026-04","Outpatient GP","Panel","Employee",68,5419.99,602.36,0],["2026-06","2026-04","Pharmacy","Non-panel","Employee",1,57.65,0.0,0],["2026-06","2026-04","Pharmacy","Panel","Employee",2,119.48,13.27,0],["2026-06","2026-04","Specialist","Panel","Dependant",1,236.7,0.0,0],["2026-06","2026-04","Specialist","Panel","Employee",3,847.95,0.0,0],["2026-06","2026-05","Dental","Non-panel","Dependant",5,852.15,0.0,0],["2026-06","2026-05","Dental","Non-panel","Employee",13,2541.05,0.0,0],["2026-06","2026-05","Dental","Panel","Dependant",20,3993.05,443.7,0],["2026-06","2026-05","Dental","Panel","Employee",34,5763.64,640.46,0],["2026-06","2026-05","Medical exam","Non-panel","Employee",1,111.6,0.0,0],["2026-06","2026-05","Medical exam","Panel","Dependant",1,180.45,0.0,0],["2026-06","2026-05","Medical exam","Panel","Employee",15,2479.55,0.0,0],["2026-06","2026-05","Medical officer","Non-panel","Dependant",2,133.65,0.0,0],["2026-06","2026-05","Medical officer","Non-panel","Employee",1,38.35,0.0,0],["2026-06","2026-05","Medical officer","Panel","Dependant",3,228.1,0.0,0],["2026-06","2026-05","Medical officer","Panel","Employee",6,398.75,0.0,0],["2026-06","2026-05","Optical","Non-panel","Dependant",5,2125.15,0.0,0],["2026-06","2026-05","Optical","Non-panel","Employee",4,1403.9,0.0,0],["2026-06","2026-05","Optical","Panel","Dependant",15,5985.62,665.08,0],["2026-06","2026-05","Optical","Panel","Employee",37,12387.04,1376.41,0],["2026-06","2026-05","Outpatient GP","Non-panel","Dependant",17,1650.05,0.0,0],["2026-06","2026-05","Outpatient GP","Non-panel","Employee",28,2991.6,0.0,0],["2026-06","2026-05","Outpatient GP","Panel","Dependant",89,7762.72,862.73,0],["2026-06","2026-05","Outpatient GP","Panel","Employee",206,18611.37,2068.28,0],["2026-06","2026-05","Pharmacy","Non-panel","Employee",2,167.2,0.0,0],["2026-06","2026-05","Pharmacy","Panel","Employee",5,314.82,34.98,0],["2026-06","2026-05","Specialist","Non-panel","Dependant",2,650.25,0.0,0],["2026-06","2026-05","Specialist","Non-panel","Employee",1,368.1,0.0,0],["2026-06","2026-05","Specialist","Panel","Dependant",1,164.0,0.0,0],["2026-06","2026-05","Specialist","Panel","Employee",9,2618.15,0.0,0],["2026-06","2026-06","Dental","Non-panel","Dependant",1,176.4,0.0,0],["2026-06","2026-06","Dental","Non-panel","Employee",3,532.85,0.0,0],["2026-06","2026-06","Dental","Panel","Dependant",7,1124.99,125.01,0],["2026-06","2026-06","Dental","Panel","Employee",14,2482.05,275.8,0],["2026-06","2026-06","Medical exam","Non-panel","Dependant",1,80.6,0.0,0],["2026-06","2026-06","Medical exam","Panel","Dependant",2,219.5,0.0,0],["2026-06","2026-06","Medical officer","Panel","Employee",1,76.5,0.0,0],["2026-06","2026-06","Optical","Non-panel","Employee",1,198.25,0.0,0],["2026-06","2026-06","Optical","Panel","Dependant",2,872.64,96.96,0],["2026-06","2026-06","Optical","Panel","Employee",15,5317.36,590.84,0],["2026-06","2026-06","Outpatient GP","Non-panel","Dependant",3,330.25,0.0,0],["2026-06","2026-06","Outpatient GP","Non-panel","Employee",10,790.15,0.0,0],["2026-06","2026-06","Outpatient GP","Panel","Dependant",24,2201.32,244.63,0],["2026-06","2026-06","Outpatient GP","Panel","Employee",55,4668.78,518.87,0],["2026-06","2026-06","Specialist","Non-panel","Employee",1,279.85,0.0,0],["2026-06","2026-06","Specialist","Panel","Dependant",1,442.75,0.0,0],["2026-06","2026-06","Specialist","Panel","Employee",2,368.3,0.0,0],["2026-07","2026-03","Dental","Non-panel","Employee",1,150.2,0.0,0],["2026-07","2026-03","Dental","Panel","Dependant",2,496.3,55.15,0],["2026-07","2026-03","Dental","Panel","Employee",5,718.59,79.86,0],["2026-07","2026-03","Optical","Panel","Dependant",1,268.38,29.82,0],["2026-07","2026-03","Optical","Panel","Employee",2,554.39,61.61,0],["2026-07","2026-03","Outpatient GP","Non-panel","Dependant",3,340.15,0.0,0],["2026-07","2026-03","Outpatient GP","Panel","Dependant",8,779.59,86.61,0],["2026-07","2026-03","Outpatient GP","Panel","Employee",10,790.19,87.81,0],["2026-07","2026-03","Specialist","Non-panel","Dependant",1,438.05,0.0,0],["2026-07","2026-03","Specialist","Panel","Employee",2,514.65,0.0,0],["2026-07","2026-04","Dental","Panel","Dependant",2,308.2,34.25,0],["2026-07","2026-04","Dental","Panel","Employee",6,1226.06,136.24,0],["2026-07","2026-04","Medical exam","Panel","Employee",2,229.0,0.0,0],["2026-07","2026-04","Optical","Panel","Dependant",3,909.94,101.11,0],["2026-07","2026-04","Optical","Panel","Employee",4,1281.06,142.34,0],["2026-07","2026-04","Outpatient GP","Non-panel","Employee",10,669.95,0.0,0],["2026-07","2026-04","Outpatient GP","Panel","Dependant",11,808.21,89.84,0],["2026-07","2026-04","Outpatient GP","Panel","Employee",29,2456.63,273.02,0],["2026-07","2026-04","Pharmacy","Panel","Employee",1,39.42,4.38,0],["2026-07","2026-04","Specialist","Panel","Dependant",1,350.3,0.0,0],["2026-07","2026-04","Specialist","Panel","Employee",3,1065.55,0.0,0],["2026-07","2026-05","Dental","Non-panel","Dependant",2,305.6,0.0,0],["2026-07","2026-05","Dental","Panel","Dependant",2,201.92,22.43,0],["2026-07","2026-05","Dental","Panel","Employee",5,896.71,99.64,0],["2026-07","2026-05","Medical exam","Panel","Dependant",1,129.45,0.0,0],["2026-07","2026-05","Optical","Non-panel","Dependant",3,1248.15,0.0,0],["2026-07","2026-05","Optical","Non-panel","Employee",1,399.85,0.0,0],["2026-07","2026-05","Optical","Panel","Dependant",2,587.6,65.3,0],["2026-07","2026-05","Optical","Panel","Employee",6,2178.31,242.04,0],["2026-07","2026-05","Outpatient GP","Non-panel","Dependant",4,348.8,0.0,0],["2026-07","2026-05","Outpatient GP","Non-panel","Employee",11,1174.2,0.0,0],["2026-07","2026-05","Outpatient GP","Panel","Dependant",19,1530.52,170.08,0],["2026-07","2026-05","Outpatient GP","Panel","Employee",37,3476.36,386.29,0],["2026-07","2026-06","Dental","Non-panel","Dependant",4,893.1,0.0,0],["2026-07","2026-06","Dental","Non-panel","Employee",4,620.1,0.0,0],["2026-07","2026-06","Dental","Panel","Dependant",14,2551.95,283.6,0],["2026-07","2026-06","Dental","Panel","Employee",27,4977.4,553.1,0],["2026-07","2026-06","Medical exam","Non-panel","Employee",5,742.1,0.0,0],["2026-07","2026-06","Medical exam","Panel","Dependant",2,239.25,0.0,0],["2026-07","2026-06","Medical exam","Panel","Employee",7,1307.3,0.0,0],["2026-07","2026-06","Medical officer","Non-panel","Employee",1,83.3,0.0,0],["2026-07","2026-06","Medical officer","Panel","Dependant",2,102.8,0.0,0],["2026-07","2026-06","Medical officer","Panel","Employee",1,74.25,0.0,0],["2026-07","2026-06","Optical","Non-panel","Dependant",2,1188.75,0.0,0],["2026-07","2026-06","Optical","Non-panel","Employee",6,2479.35,0.0,0],["2026-07","2026-06","Optical","Panel","Dependant",9,3400.46,377.84,0],["2026-07","2026-06","Optical","Panel","Employee",34,11595.14,1288.36,0],["2026-07","2026-06","Outpatient GP","Non-panel","Dependant",11,1021.3,0.0,0],["2026-07","2026-06","Outpatient GP","Non-panel","Employee",25,2380.0,0.0,0],["2026-07","2026-06","Outpatient GP","Panel","Dependant",71,6610.91,734.64,0],["2026-07","2026-06","Outpatient GP","Panel","Employee",173,15666.42,1740.93,0],["2026-07","2026-06","Pharmacy","Non-panel","Employee",2,130.6,0.0,0],["2026-07","2026-06","Pharmacy","Panel","Dependant",3,162.72,18.08,0],["2026-07","2026-06","Pharmacy","Panel","Employee",4,176.67,19.63,0],["2026-07","2026-06","Specialist","Non-panel","Employee",1,165.0,0.0,0],["2026-07","2026-06","Specialist","Panel","Dependant",1,349.45,0.0,0],["2026-07","2026-06","Specialist","Panel","Employee",4,1434.75,0.0,0],["2026-07","2026-07","Dental","Non-panel","Dependant",2,209.7,0.0,0],["2026-07","2026-07","Dental","Non-panel","Employee",2,380.65,0.0,0],["2026-07","2026-07","Dental","Panel","Dependant",4,600.84,66.76,0],["2026-07","2026-07","Dental","Panel","Employee",24,4761.56,529.09,0],["2026-07","2026-07","Medical exam","Panel","Dependant",3,537.75,0.0,0],["2026-07","2026-07","Medical exam","Panel","Employee",6,942.6,0.0,0],["2026-07","2026-07","Medical officer","Panel","Employee",1,48.65,0.0,0],["2026-07","2026-07","Optical","Non-panel","Employee",4,1594.5,0.0,0],["2026-07","2026-07","Optical","Panel","Dependant",2,634.41,70.49,0],["2026-07","2026-07","Optical","Panel","Employee",17,6401.27,711.28,0],["2026-07","2026-07","Outpatient GP","Non-panel","Dependant",3,384.55,0.0,0],["2026-07","2026-07","Outpatient GP","Non-panel","Employee",14,1317.9,0.0,0],["2026-07","2026-07","Outpatient GP","Panel","Dependant",33,2907.34,323.11,0],["2026-07","2026-07","Outpatient GP","Panel","Employee",66,5632.85,625.95,0],["2026-07","2026-07","Pharmacy","Non-panel","Employee",1,82.25,0.0,0],["2026-07","2026-07","Pharmacy","Panel","Dependant",1,52.06,5.79,0],["2026-07","2026-07","Pharmacy","Panel","Employee",3,90.45,10.05,0],["2026-07","2026-07","Specialist","Non-panel","Employee",1,356.35,0.0,0],["2026-07","2026-07","Specialist","Panel","Dependant",2,598.0,0.0,0],["2026-07","2026-07","Specialist","Panel","Employee",1,343.8,0.0,0],["2026-08","2026-04","Dental","Non-panel","Employee",1,188.1,0.0,0],["2026-08","2026-04","Dental","Panel","Dependant",2,335.42,37.28,0],["2026-08","2026-04","Dental","Panel","Employee",3,613.71,68.19,0],["2026-08","2026-04","Medical exam","Panel","Dependant",1,136.95,0.0,0],["2026-08","2026-04","Medical exam","Panel","Employee",1,140.1,0.0,0],["2026-08","2026-04","Optical","Panel","Employee",5,1690.1,187.8,0],["2026-08","2026-04","Outpatient GP","Non-panel","Dependant",2,186.45,0.0,0],["2026-08","2026-04","Outpatient GP","Non-panel","Employee",2,132.45,0.0,0],["2026-08","2026-04","Outpatient GP","Panel","Dependant",11,934.0,103.8,0],["2026-08","2026-04","Outpatient GP","Panel","Employee",13,1135.27,126.18,0],["2026-08","2026-04","Pharmacy","Non-panel","Employee",1,37.3,0.0,0],["2026-08","2026-04","Pharmacy","Panel","Employee",2,117.4,13.05,0],["2026-08","2026-04","Specialist","Non-panel","Employee",1,262.15,0.0,0],["2026-08","2026-05","Dental","Non-panel","Employee",1,110.9,0.0,0],["2026-08","2026-05","Dental","Panel","Dependant",3,528.75,58.75,0],["2026-08","2026-05","Medical exam","Panel","Dependant",1,98.65,0.0,0],["2026-08","2026-05","Optical","Panel","Dependant",2,657.45,73.05,0],["2026-08","2026-05","Optical","Panel","Employee",6,2271.19,252.36,0],["2026-08","2026-05","Outpatient GP","Non-panel","Dependant",1,38.3,0.0,0],["2026-08","2026-05","Outpatient GP","Non-panel","Employee",3,254.4,0.0,0],["2026-08","2026-05","Outpatient GP","Panel","Dependant",9,711.67,79.08,0],["2026-08","2026-05","Outpatient GP","Panel","Employee",18,1490.32,165.63,0],["2026-08","2026-05","Specialist","Panel","Employee",1,291.9,0.0,0],["2026-08","2026-06","Dental","Non-panel","Dependant",1,287.95,0.0,0],["2026-08","2026-06","Dental","Non-panel","Employee",4,606.55,0.0,0],["2026-08","2026-06","Dental","Panel","Dependant",3,631.7,70.2,0],["2026-08","2026-06","Dental","Panel","Employee",6,1106.68,122.97,0],["2026-08","2026-06","Medical exam","Panel","Employee",1,217.65,0.0,0],["2026-08","2026-06","Medical officer","Panel","Employee",2,76.95,0.0,0],["2026-08","2026-06","Optical","Non-panel","Employee",3,971.5,0.0,0],["2026-08","2026-06","Optical","Panel","Dependant",2,703.12,78.13,0],["2026-08","2026-06","Optical","Panel","Employee",7,2544.88,282.77,0],["2026-08","2026-06","Outpatient GP","Non-panel","Dependant",2,133.4,0.0,0],["2026-08","2026-06","Outpatient GP","Non-panel","Employee",2,194.25,0.0,0],["2026-08","2026-06","Outpatient GP","Panel","Dependant",15,1286.19,142.96,0],["2026-08","2026-06","Outpatient GP","Panel","Employee",25,2189.64,243.36,0],["2026-08","2026-06","Specialist","Panel","Dependant",1,206.1,0.0,0],["2026-08","2026-07","Dental","Non-panel","Dependant",4,810.85,0.0,0],["2026-08","2026-07","Dental","Non-panel","Employee",6,1061.9,0.0,0],["2026-08","2026-07","Dental","Panel","Dependant",18,3166.5,351.85,0],["2026-08","2026-07","Dental","Panel","Employee",39,7012.35,779.2,0],["2026-08","2026-07","Medical exam","Non-panel","Dependant",1,165.7,0.0,0],["2026-08","2026-07","Medical exam","Non-panel","Employee",1,180.6,0.0,0],["2026-08","2026-07","Medical exam","Panel","Dependant",5,588.95,0.0,0],["2026-08","2026-07","Medical exam","Panel","Employee",10,1442.05,0.0,0],["2026-08","2026-07","Medical officer","Non-panel","Dependant",1,42.1,0.0,0],["2026-08","2026-07","Medical officer","Panel","Dependant",2,118.25,0.0,0],["2026-08","2026-07","Optical","Non-panel","Dependant",2,844.0,0.0,0],["2026-08","2026-07","Optical","Non-panel","Employee",4,1536.45,0.0,0],["2026-08","2026-07","Optical","Panel","Dependant",13,4658.68,517.67,0],["2026-08","2026-07","Optical","Panel","Employee",28,10767.42,1196.43,0],["2026-08","2026-07","Outpatient GP","Non-panel","Dependant",16,1438.6,0.0,0],["2026-08","2026-07","Outpatient GP","Non-panel","Employee",33,3027.3,0.0,0],["2026-08","2026-07","Outpatient GP","Panel","Dependant",68,5530.15,614.6,0],["2026-08","2026-07","Outpatient GP","Panel","Employee",185,16147.76,1794.39,0],["2026-08","2026-07","Pharmacy","Non-panel","Dependant",1,21.9,0.0,0],["2026-08","2026-07","Pharmacy","Panel","Dependant",3,115.88,12.87,0],["2026-08","2026-07","Pharmacy","Panel","Employee",3,135.54,15.06,0],["2026-08","2026-07","Specialist","Panel","Dependant",1,367.05,0.0,0],["2026-08","2026-07","Specialist","Panel","Employee",4,1315.35,0.0,0],["2026-08","2026-08","Dental","Non-panel","Dependant",1,117.7,0.0,0],["2026-08","2026-08","Dental","Non-panel","Employee",3,394.4,0.0,0],["2026-08","2026-08","Dental","Panel","Dependant",6,1225.35,136.15,0],["2026-08","2026-08","Dental","Panel","Employee",14,2194.44,243.86,0],["2026-08","2026-08","Medical exam","Panel","Dependant",1,114.8,0.0,0],["2026-08","2026-08","Medical exam","Panel","Employee",4,560.65,0.0,0],["2026-08","2026-08","Optical","Panel","Dependant",4,1536.25,170.7,0],["2026-08","2026-08","Optical","Panel","Employee",15,6113.66,679.34,0],["2026-08","2026-08","Outpatient GP","Non-panel","Dependant",4,362.3,0.0,0],["2026-08","2026-08","Outpatient GP","Non-panel","Employee",14,1251.3,0.0,0],["2026-08","2026-08","Outpatient GP","Panel","Dependant",34,2949.46,327.79,0],["2026-08","2026-08","Outpatient GP","Panel","Employee",67,5796.05,644.1,0],["2026-08","2026-08","Pharmacy","Panel","Dependant",1,63.4,7.05,0],["2026-08","2026-08","Pharmacy","Panel","Employee",5,234.07,26.03,0],["2026-08","2026-08","Specialist","Panel","Dependant",3,833.65,0.0,0],["2026-08","2026-08","Specialist","Panel","Employee",2,606.8,0.0,0],["2026-09","2026-05","Dental","Panel","Dependant",1,241.29,26.81,0],["2026-09","2026-05","Dental","Panel","Employee",1,111.24,12.36,0],["2026-09","2026-05","Medical exam","Panel","Employee",1,106.65,0.0,0],["2026-09","2026-05","Optical","Panel","Employee",3,687.42,76.38,0],["2026-09","2026-05","Outpatient GP","Non-panel","Dependant",1,128.0,0.0,0],["2026-09","2026-05","Outpatient GP","Non-panel","Employee",1,64.65,0.0,0],["2026-09","2026-05","Outpatient GP","Panel","Dependant",3,194.44,21.61,0],["2026-09","2026-05","Outpatient GP","Panel","Employee",5,350.04,38.91,0],["2026-09","2026-06","Dental","Panel","Dependant",2,237.78,26.42,0],["2026-09","2026-06","Dental","Panel","Employee",3,276.03,30.67,0],["2026-09","2026-06","Medical officer","Panel","Employee",1,87.75,0.0,0],["2026-09","2026-06","Optical","Panel","Dependant",2,754.7,83.85,0],["2026-09","2026-06","Optical","Panel","Employee",2,749.83,83.32,0],["2026-09","2026-06","Outpatient GP","Non-panel","Dependant",1,132.55,0.0,0],["2026-09","2026-06","Outpatient GP","Non-panel","Employee",2,217.15,0.0,0],["2026-09","2026-06","Outpatient GP","Panel","Dependant",5,415.25,46.15,0],["2026-09","2026-06","Outpatient GP","Panel","Employee",8,881.85,98.0,0],["2026-09","2026-06","Pharmacy","Panel","Dependant",1,56.92,6.33,0],["2026-09","2026-07","Dental","Non-panel","Employee",2,439.45,0.0,0],["2026-09","2026-07","Dental","Panel","Dependant",1,270.09,30.01,0],["2026-09","2026-07","Dental","Panel","Employee",6,1036.29,115.16,0],["2026-09","2026-07","Optical","Panel","Dependant",1,385.11,42.79,0],["2026-09","2026-07","Optical","Panel","Employee",5,1593.17,177.03,0],["2026-09","2026-07","Outpatient GP","Non-panel","Dependant",1,65.55,0.0,0],["2026-09","2026-07","Outpatient GP","Non-panel","Employee",6,656.8,0.0,0],["2026-09","2026-07","Outpatient GP","Panel","Dependant",14,1010.11,112.24,0],["2026-09","2026-07","Outpatient GP","Panel","Employee",20,1765.07,196.13,0],["2026-09","2026-07","Pharmacy","Panel","Employee",2,89.05,9.9,0],["2026-09","2026-08","Dental","Non-panel","Employee",3,435.0,0.0,0],["2026-09","2026-08","Dental","Panel","Dependant",10,2137.7,237.55,0],["2026-09","2026-08","Dental","Panel","Employee",36,6313.46,701.59,0],["2026-09","2026-08","Medical exam","Panel","Employee",6,963.9,0.0,0],["2026-09","2026-08","Medical officer","Panel","Dependant",2,82.25,0.0,0],["2026-09","2026-08","Medical officer","Panel","Employee",1,45.7,0.0,0],["2026-09","2026-08","Optical","Non-panel","Dependant",1,562.45,0.0,0],["2026-09","2026-08","Optical","Non-panel","Employee",3,1386.2,0.0,0],["2026-09","2026-08","Optical","Panel","Dependant",9,3596.74,399.66,0],["2026-09","2026-08","Optical","Panel","Employee",30,9209.35,1023.3,0],["2026-09","2026-08","Outpatient GP","Non-panel","Dependant",6,504.15,0.0,0],["2026-09","2026-08","Outpatient GP","Non-panel","Employee",26,2862.2,0.0,0],["2026-09","2026-08","Outpatient GP","Panel","Dependant",53,4639.84,515.61,0],["2026-09","2026-08","Outpatient GP","Panel","Employee",136,12313.92,1368.48,0],["2026-09","2026-08","Pharmacy","Panel","Dependant",1,28.3,3.15,0],["2026-09","2026-08","Pharmacy","Panel","Employee",5,182.61,20.29,0],["2026-09","2026-08","Specialist","Non-panel","Dependant",1,335.9,0.0,0],["2026-09","2026-08","Specialist","Non-panel","Employee",1,217.35,0.0,0],["2026-09","2026-08","Specialist","Panel","Dependant",3,841.65,0.0,0],["2026-09","2026-08","Specialist","Panel","Employee",9,2773.35,0.0,0],["2026-09","2026-09","Dental","Non-panel","Employee",1,205.75,0.0,0],["2026-09","2026-09","Dental","Panel","Dependant",8,1565.46,173.94,0],["2026-09","2026-09","Dental","Panel","Employee",13,1847.76,205.34,0],["2026-09","2026-09","Medical exam","Panel","Dependant",2,246.9,0.0,0],["2026-09","2026-09","Medical exam","Panel","Employee",3,478.1,0.0,0],["2026-09","2026-09","Optical","Non-panel","Dependant",1,443.6,0.0,0],["2026-09","2026-09","Optical","Non-panel","Employee",2,835.8,0.0,0],["2026-09","2026-09","Optical","Panel","Dependant",4,1054.21,117.14,0],["2026-09","2026-09","Optical","Panel","Employee",14,5395.06,599.49,0],["2026-09","2026-09","Outpatient GP","Non-panel","Dependant",7,885.05,0.0,0],["2026-09","2026-09","Outpatient GP","Non-panel","Employee",8,851.55,0.0,0],["2026-09","2026-09","Outpatient GP","Panel","Dependant",37,3654.49,406.11,0],["2026-09","2026-09","Outpatient GP","Panel","Employee",47,4042.53,449.22,0],["2026-09","2026-09","Specialist","Panel","Employee",1,336.75,0.0,0],["2026-10","2026-06","Dental","Panel","Employee",2,368.01,40.89,0],["2026-10","2026-06","Optical","Panel","Employee",1,220.09,24.46,0],["2026-10","2026-06","Outpatient GP","Non-panel","Employee",3,339.0,0.0,0],["2026-10","2026-06","Outpatient GP","Panel","Dependant",1,77.53,8.62,0],["2026-10","2026-06","Outpatient GP","Panel","Employee",8,735.11,81.69,0],["2026-10","2026-06","Specialist","Panel","Employee",2,572.1,0.0,0],["2026-10","2026-07","Dental","Panel","Dependant",3,502.56,55.84,0],["2026-10","2026-07","Dental","Panel","Employee",3,642.95,71.45,0],["2026-10","2026-07","Medical officer","Panel","Dependant",1,56.9,0.0,0],["2026-10","2026-07","Optical","Panel","Employee",1,546.7,60.75,0],["2026-10","2026-07","Outpatient GP","Non-panel","Dependant",2,213.7,0.0,0],["2026-10","2026-07","Outpatient GP","Non-panel","Employee",6,523.5,0.0,0],["2026-10","2026-07","Outpatient GP","Panel","Dependant",4,459.17,51.03,0],["2026-10","2026-07","Outpatient GP","Panel","Employee",9,845.99,94.01,0],["2026-10","2026-07","Pharmacy","Panel","Dependant",1,47.34,5.26,0],["2026-10","2026-07","Specialist","Non-panel","Employee",1,325.3,0.0,0],["2026-10","2026-07","Specialist","Panel","Employee",2,462.65,0.0,0],["2026-10","2026-08","Dental","Non-panel","Employee",2,461.4,0.0,0],["2026-10","2026-08","Dental","Panel","Dependant",4,818.86,90.99,0],["2026-10","2026-08","Dental","Panel","Employee",8,1713.94,190.46,0],["2026-10","2026-08","Medical exam","Panel","Dependant",2,224.2,0.0,0],["2026-10","2026-08","Medical exam","Panel","Employee",2,355.1,0.0,0],["2026-10","2026-08","Medical officer","Panel","Dependant",1,57.25,0.0,0],["2026-10","2026-08","Optical","Non-panel","Dependant",2,884.65,0.0,0],["2026-10","2026-08","Optical","Non-panel","Employee",1,588.3,0.0,0],["2026-10","2026-08","Optical","Panel","Dependant",1,278.59,30.96,0],["2026-10","2026-08","Optical","Panel","Employee",8,2888.35,320.95,0],["2026-10","2026-08","Outpatient GP","Non-panel","Dependant",1,128.6,0.0,0],["2026-10","2026-08","Outpatient GP","Non-panel","Employee",4,377.3,0.0,0],["2026-10","2026-08","Outpatient GP","Panel","Dependant",12,1175.6,130.65,0],["2026-10","2026-08","Outpatient GP","Panel","Employee",29,2645.3,293.95,0],["2026-10","2026-08","Pharmacy","Non-panel","Employee",1,36.65,0.0,0],["2026-10","2026-08","Pharmacy","Panel","Employee",1,79.6,8.85,0],["2026-10","2026-09","Dental","Non-panel","Dependant",2,325.45,0.0,0],["2026-10","2026-09","Dental","Non-panel","Employee",10,1752.4,0.0,0],["2026-10","2026-09","Dental","Panel","Dependant",9,1576.22,175.13,0],["2026-10","2026-09","Dental","Panel","Employee",32,5755.17,639.53,0],["2026-10","2026-09","Medical exam","Non-panel","Employee",2,405.25,0.0,0],["2026-10","2026-09","Medical exam","Panel","Dependant",1,110.15,0.0,0],["2026-10","2026-09","Medical exam","Panel","Employee",5,713.05,0.0,0],["2026-10","2026-09","Medical officer","Panel","Dependant",1,67.8,0.0,0],["2026-10","2026-09","Optical","Non-panel","Dependant",2,602.1,0.0,0],["2026-10","2026-09","Optical","Non-panel","Employee",3,1484.05,0.0,0],["2026-10","2026-09","Optical","Panel","Dependant",18,6521.57,724.63,0],["2026-10","2026-09","Optical","Panel","Employee",40,14468.21,1607.64,0],["2026-10","2026-09","Outpatient GP","Non-panel","Dependant",19,1512.15,0.0,0],["2026-10","2026-09","Outpatient GP","Non-panel","Employee",23,2470.4,0.0,0],["2026-10","2026-09","Outpatient GP","Panel","Dependant",70,5873.87,652.73,0],["2026-10","2026-09","Outpatient GP","Panel","Employee",168,14891.45,1654.9,0],["2026-10","2026-09","Pharmacy","Non-panel","Dependant",1,60.8,0.0,0],["2026-10","2026-09","Pharmacy","Non-panel","Employee",2,112.65,0.0,0],["2026-10","2026-09","Pharmacy","Panel","Dependant",5,238.36,26.49,0],["2026-10","2026-09","Pharmacy","Panel","Employee",9,485.1,53.9,0],["2026-10","2026-09","Specialist","Non-panel","Employee",1,401.4,0.0,0],["2026-10","2026-09","Specialist","Panel","Dependant",6,1767.35,0.0,0],["2026-10","2026-09","Specialist","Panel","Employee",13,4077.65,0.0,0],["2026-10","2026-10","Dental","Non-panel","Dependant",1,308.55,0.0,0],["2026-10","2026-10","Dental","Non-panel","Employee",2,434.85,0.0,0],["2026-10","2026-10","Dental","Panel","Dependant",7,1568.77,174.33,0],["2026-10","2026-10","Dental","Panel","Employee",11,1998.47,222.03,0],["2026-10","2026-10","Medical exam","Panel","Dependant",2,319.1,0.0,0],["2026-10","2026-10","Medical exam","Panel","Employee",2,271.6,0.0,0],["2026-10","2026-10","Medical officer","Panel","Dependant",1,61.4,0.0,0],["2026-10","2026-10","Optical","Non-panel","Employee",7,2808.85,0.0,0],["2026-10","2026-10","Optical","Panel","Dependant",5,1673.81,185.99,0],["2026-10","2026-10","Optical","Panel","Employee",7,2718.63,302.07,0],["2026-10","2026-10","Outpatient GP","Non-panel","Dependant",3,221.1,0.0,0],["2026-10","2026-10","Outpatient GP","Non-panel","Employee",17,1381.75,0.0,0],["2026-10","2026-10","Outpatient GP","Panel","Dependant",24,1947.45,216.4,0],["2026-10","2026-10","Outpatient GP","Panel","Employee",69,6052.12,672.63,0],["2026-10","2026-10","Pharmacy","Panel","Employee",1,33.16,3.69,0],["2026-10","2026-10","Specialist","Non-panel","Dependant",1,372.9,0.0,0],["2026-10","2026-10","Specialist","Non-panel","Employee",1,407.3,0.0,0],["2026-10","2026-10","Specialist","Panel","Dependant",1,368.6,0.0,0],["2026-10","2026-10","Specialist","Panel","Employee",7,2269.5,0.0,0],["2026-11","2026-07","Dental","Non-panel","Employee",2,426.5,0.0,0],["2026-11","2026-07","Dental","Panel","Dependant",1,282.74,31.41,0],["2026-11","2026-07","Dental","Panel","Employee",1,77.67,8.63,0],["2026-11","2026-07","Optical","Panel","Employee",3,1095.71,121.74,0],["2026-11","2026-07","Outpatient GP","Non-panel","Employee",2,210.75,0.0,0],["2026-11","2026-07","Outpatient GP","Panel","Dependant",4,434.6,48.3,0],["2026-11","2026-07","Outpatient GP","Panel","Employee",2,211.9,23.55,0],["2026-11","2026-08","Dental","Non-panel","Dependant",1,189.6,0.0,0],["2026-11","2026-08","Dental","Panel","Dependant",1,271.94,30.21,0],["2026-11","2026-08","Dental","Panel","Employee",3,316.48,35.17,0],["2026-11","2026-08","Medical exam","Non-panel","Dependant",1,156.3,0.0,0],["2026-11","2026-08","Optical","Non-panel","Employee",1,493.35,0.0,0],["2026-11","2026-08","Optical","Panel","Dependant",2,463.63,51.52,0],["2026-11","2026-08","Optical","Panel","Employee",1,198.58,22.07,0],["2026-11","2026-08","Outpatient GP","Non-panel","Dependant",1,140.85,0.0,0],["2026-11","2026-08","Outpatient GP","Non-panel","Employee",4,397.15,0.0,0],["2026-11","2026-08","Outpatient GP","Panel","Dependant",8,610.29,67.81,0],["2026-11","2026-08","Outpatient GP","Panel","Employee",15,1371.85,152.45,0],["2026-11","2026-08","Pharmacy","Panel","Employee",2,80.86,8.99,0],["2026-11","2026-09","Dental","Non-panel","Dependant",1,311.8,0.0,0],["2026-11","2026-09","Dental","Non-panel","Employee",1,215.2,0.0,0],["2026-11","2026-09","Dental","Panel","Dependant",2,378.99,42.11,0],["2026-11","2026-09","Dental","Panel","Employee",7,1296.63,144.07,0],["2026-11","2026-09","Medical exam","Panel","Dependant",3,410.75,0.0,0],["2026-11","2026-09","Medical exam","Panel","Employee",2,381.35,0.0,0],["2026-11","2026-09","Optical","Non-panel","Dependant",1,387.65,0.0,0],["2026-11","2026-09","Optical","Non-panel","Employee",1,444.3,0.0,0],["2026-11","2026-09","Optical","Panel","Dependant",4,1273.19,141.46,0],["2026-11","2026-09","Optical","Panel","Employee",3,776.19,86.26,0],["2026-11","2026-09","Outpatient GP","Non-panel","Dependant",2,231.15,0.0,0],["2026-11","2026-09","Outpatient GP","Non-panel","Employee",7,723.05,0.0,0],["2026-11","2026-09","Outpatient GP","Panel","Dependant",23,2028.35,225.4,0],["2026-11","2026-09","Outpatient GP","Panel","Employee",36,2900.73,322.37,0],["2026-11","2026-09","Specialist","Non-panel","Employee",1,297.4,0.0,0],["2026-11","2026-09","Specialist","Panel","Dependant",1,160.3,0.0,0],["2026-11","2026-09","Specialist","Panel","Employee",1,414.75,0.0,0],["2026-11","2026-10","Dental","Non-panel","Dependant",2,361.5,0.0,0],["2026-11","2026-10","Dental","Non-panel","Employee",5,923.2,0.0,0],["2026-11","2026-10","Dental","Panel","Dependant",9,1453.72,161.53,0],["2026-11","2026-10","Dental","Panel","Employee",40,7376.49,819.61,0],["2026-11","2026-10","Medical exam","Panel","Dependant",4,479.35,0.0,0],["2026-11","2026-10","Medical exam","Panel","Employee",6,995.05,0.0,0],["2026-11","2026-10","Medical officer","Panel","Employee",5,337.0,0.0,0],["2026-11","2026-10","Optical","Non-panel","Dependant",2,726.7,0.0,0],["2026-11","2026-10","Optical","Non-panel","Employee",9,2695.0,0.0,0],["2026-11","2026-10","Optical","Panel","Dependant",13,4629.94,514.46,0],["2026-11","2026-10","Optical","Panel","Employee",37,12153.87,1350.48,0],["2026-11","2026-10","Outpatient GP","Non-panel","Dependant",14,1091.45,0.0,0],["2026-11","2026-10","Outpatient GP","Non-panel","Employee",26,2442.7,0.0,0],["2026-11","2026-10","Outpatient GP","Panel","Dependant",62,5762.18,640.37,0],["2026-11","2026-10","Outpatient GP","Panel","Employee",145,13138.9,1460.15,0],["2026-11","2026-10","Pharmacy","Panel","Employee",5,241.19,26.81,0],["2026-11","2026-10","Specialist","Non-panel","Dependant",1,359.4,0.0,0],["2026-11","2026-10","Specialist","Non-panel","Employee",1,407.65,0.0,0],["2026-11","2026-10","Specialist","Panel","Dependant",1,442.25,0.0,0],["2026-11","2026-10","Specialist","Panel","Employee",3,792.6,0.0,0],["2026-11","2026-11","Dental","Non-panel","Dependant",3,690.65,0.0,0],["2026-11","2026-11","Dental","Non-panel","Employee",3,670.1,0.0,0],["2026-11","2026-11","Dental","Panel","Dependant",5,783.85,87.1,0],["2026-11","2026-11","Dental","Panel","Employee",6,816.56,90.74,0],["2026-11","2026-11","Medical exam","Panel","Dependant",1,98.55,0.0,0],["2026-11","2026-11","Optical","Non-panel","Dependant",1,557.3,0.0,0],["2026-11","2026-11","Optical","Non-panel","Employee",4,1271.8,0.0,0],["2026-11","2026-11","Optical","Panel","Dependant",6,1990.21,221.14,0],["2026-11","2026-11","Optical","Panel","Employee",12,3302.9,367.0,0],["2026-11","2026-11","Outpatient GP","Non-panel","Dependant",4,452.25,0.0,0],["2026-11","2026-11","Outpatient GP","Non-panel","Employee",8,646.8,0.0,0],["2026-11","2026-11","Outpatient GP","Panel","Dependant",20,1739.44,193.31,0],["2026-11","2026-11","Outpatient GP","Panel","Employee",69,5794.54,643.96,0],["2026-11","2026-11","Pharmacy","Panel","Employee",2,96.71,10.74,0],["2026-11","2026-11","Specialist","Panel","Employee",3,899.9,0.0,0]],"claimantsByInvoice":{"2026-01":1,"2026-02":1,"2026-03":1,"2026-04":1,"2026-05":1,"2026-06":1,"2026-07":1,"2026-08":1,"2026-09":1,"2026-10":1,"2026-11":1},"claimantsByTreatment":{"2025-10":1,"2025-11":1,"2025-12":1,"2026-01":1,"2026-02":1,"2026-03":1,"2026-04":1,"2026-05":1,"2026-06":1,"2026-07":1,"2026-08":1,"2026-09":1,"2026-10":1,"2026-11":1},"topDiagnoses":[["ASTIGMATISM",357,130927.01],["MYOPIA",305,110019.9],["PRESBYOPIA",300,108541.82],["TOOTH EXTRACTION",369,67138.11],["SCALING AND POLISHING",363,66267.22],["DENTAL CARIES",353,63395.7],["ALLERGIC RHINITIS",623,56302.12],["UPPER RESPIRATORY TRACT INFECTION",567,52419.03],["BACK PAIN",574,52070.17],["HEADACHE",572,51982.0],["FEVER",562,51331.81],["DERMATITIS",567,50649.74],["GASTRITIS",549,49982.19],["CONJUNCTIVITIS",559,49714.16],["ACUTE DIARRHOEA",561,49126.25]],"sources":[{"file":"Demo Company January 2026.xlsx","tab":"January","invoice":"2026-01","claims":632,"parsed":94230.37,"stated":94230.37,"copay_column":true},{"file":"Demo Company February 2026.xlsx","tab":"February","invoice":"2026-02","claims":958,"parsed":135233.93,"stated":135233.93,"copay_column":true},{"file":"Demo Company March 2026.xlsx","tab":"March","invoice":"2026-03","claims":763,"parsed":111938.27,"stated":111938.27,"copay_column":true},{"file":"Demo Company April 2026.xlsx","tab":"April","invoice":"2026-04","claims":596,"parsed":83488.5,"stated":83488.5,"copay_column":true},{"file":"Demo Company May 2026.xlsx","tab":"May","invoice":"2026-05","claims":402,"parsed":55740.38,"stated":55740.38,"copay_column":false},{"file":"Demo Company June 2026.xlsx","tab":"June","invoice":"2026-06","claims":889,"parsed":125278.36,"stated":125278.36,"copay_column":true},{"file":"Demo Company July 2026.xlsx","tab":"July","invoice":"2026-07","claims":803,"parsed":113102.83,"stated":113102.83,"copay_column":true},{"file":"Demo Company August 2026.xlsx","tab":"August","invoice":"2026-08","claims":790,"parsed":108369.1,"stated":108369.1,"copay_column":true},{"file":"Demo Company September 2026.xlsx","tab":"September","invoice":"2026-09","claims":591,"parsed":84279.26,"stated":84279.26,"copay_column":true},{"file":"Demo Company October 2026.xlsx","tab":"October","invoice":"2026-10","claims":740,"parsed":110542.8,"stated":110542.8,"copay_column":true},{"file":"Demo Company November 2026.xlsx","tab":"November","invoice":"2026-11","claims":688,"parsed":96684.23,"stated":96684.23,"copay_column":true}],"warnings":[]};
+
+const VISITS = ["Outpatient GP", "Optical", "Dental", "Specialist", "Medical exam", "Pharmacy", "Medical officer", "Other"];
+const SLOT = Object.fromEntries(VISITS.map((v, i) => [v, `var(--s${i + 1})`]));
+const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const presentVisits = VISITS.filter(v => DATA.facts.some(f => f[2] === v));
+const copayTypes = new Set(DATA.copayTypes);
+const noCopay = new Set(DATA.noCopayColumn);
+
+const state = { visits: new Set(presentVisits), panel: "All", who: "All", period: "All" };
+const PERIODS = { "Last month": 1, "3 months": 3, "6 months": 6, "All": null };
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const mlabel = m => `${MONTH_NAMES[+m.slice(5) - 1]} ${m.slice(2, 4)}`;
+const mlong = m => `${MONTH_NAMES[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
+const mindex = m => +m.slice(0, 4) * 12 + (+m.slice(5) - 1);
+const mfrom = i => `${Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, "0")}`;
+function monthRange(a, b) { const out = []; for (let i = mindex(a); i <= mindex(b); i++) out.push(mfrom(i)); return out; }
+function rm(v, digits) {
+  const a = Math.abs(v);
+  if (digits === undefined) {
+    if (a >= 1e6) return `RM${(v / 1e6).toFixed(2)}M`;
+    if (a >= 1e3) return `RM${(v / 1e3).toFixed(a >= 1e5 ? 0 : 1)}K`;
+    return `RM${v.toFixed(0)}`;
+  }
+  return "RM" + v.toLocaleString("en-MY", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+const int = v => v.toLocaleString("en-MY");
+const pct = v => `${(v * 100).toFixed(1)}%`;
+
+// fact: [invoice, treatment, visit, panel, who, claims, net, copay, claimsWithoutCopayColumn]
+// The period window counts back from the latest invoice. Billing views filter on invoice month;
+// the treatment chart passes { by: "treatment" } to filter on treatment month instead.
+function rows(opts = {}) {
+  const start = mindex(winStart()), col = opts.by === "treatment" ? 1 : 0;
+  return DATA.facts.filter(f =>
+    state.visits.has(f[2]) &&
+    (state.panel === "All" || f[3] === state.panel) &&
+    (opts.ignoreWho || state.who === "All" || f[4] === state.who) &&
+    (state.period === "All" || mindex(f[col]) >= start));
+}
+function sumBy(list, keyFn) {
+  const out = new Map();
+  for (const f of list) {
+    const k = keyFn(f);
+    const o = out.get(k) || { claims: 0, net: 0, copay: 0, unreported: 0 };
+    o.claims += f[5]; o.net += f[6]; o.copay += f[7]; o.unreported += f[8];
+    out.set(k, o);
+  }
+  return out;
+}
+
+// ---------- tooltip ----------
+const tip = $("tip");
+function showTip(e, html) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = e.clientX + pad, y = e.clientY + pad;
+  if (x + w > innerWidth - 8) x = e.clientX - w - pad;
+  if (y + h > innerHeight - 8) y = e.clientY - h - pad;
+  tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+}
+const hideTip = () => { tip.style.display = "none"; };
+
+// ---------- stacked columns (SVG) ----------
+function niceMax(v) {
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+function stackedColumns(el, months, series, get, opts = {}) {
+  const W = el.clientWidth || 800, H = opts.height || 280;
+  const m = { t: 22, r: 8, b: 26, l: 52 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const totals = months.map(mo => series.reduce((s, k) => s + (get(mo, k) || 0), 0));
+  const max = niceMax(Math.max(...totals, 1));
+  const band = iw / months.length, bw = Math.min(24 * (opts.wide ? 1.6 : 1), band * 0.6);
+  const y = v => m.t + ih - (v / max) * ih;
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map(t => t * max);
+  const step = Math.ceil(months.length / Math.max(1, Math.floor(iw / 48)));
+  let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(opts.label || "")}">`;
+  svg += `<defs><pattern id="hatch-${el.id}" width="6" height="6" patternTransform="rotate(135)" patternUnits="userSpaceOnUse">
+    <rect width="6" height="6" fill="var(--surface-1)" fill-opacity="0.55"/><rect width="2" height="6" fill="var(--surface-1)"/></pattern></defs>`;
+  for (const t of ticks) {
+    svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${t ? "var(--grid)" : "var(--axis)"}" stroke-width="1"/>`;
+    svg += `<text x="${m.l - 8}" y="${y(t) + 4}" text-anchor="end">${t ? rm(t) : "0"}</text>`;
+  }
+  // value labels only on the largest and latest complete column
+  const labelled = new Set();
+  const complete = months.map((mo, i) => i).filter(i => !(opts.partial && opts.partial(months[i])));
+  if (complete.length) {
+    labelled.add(complete.reduce((a, b) => totals[b] > totals[a] ? b : a));
+    labelled.add(complete[complete.length - 1]);
+  }
+  months.forEach((mo, i) => {
+    const x = m.l + band * i + (band - bw) / 2;
+    let base = 0;
+    const segs = series.map(k => ({ k, v: get(mo, k) || 0 })).filter(s => s.v > 0);
+    segs.forEach((s, j) => {
+      const y0 = y(base), y1 = y(base + s.v);
+      const top = j === segs.length - 1;
+      const gap = j > 0 ? 2 : 0;            // 2px surface gap between stacked segments
+      const h = Math.max(0, y0 - y1 - gap);
+      if (h > 0) {
+        const r = top ? Math.min(4, h, bw / 2) : 0;
+        const yb = y0 - gap;
+        svg += `<path d="M${x},${yb} V${yb - h + r} Q${x},${yb - h} ${x + r},${yb - h} H${x + bw - r} Q${x + bw},${yb - h} ${x + bw},${yb - h + r} V${yb} Z" fill="${opts.color ? opts.color(s.k) : SLOT[s.k]}"/>`;
+        if (opts.partial && opts.partial(mo)) svg += `<path d="M${x},${yb} V${yb - h + r} Q${x},${yb - h} ${x + r},${yb - h} H${x + bw - r} Q${x + bw},${yb - h} ${x + bw},${yb - h + r} V${yb} Z" fill="url(#hatch-${el.id})"/>`;
+      }
+      base += s.v;
+    });
+    if (opts.empty && opts.empty(mo)) {
+      svg += `<text x="${x + bw / 2}" y="${y(0) - 6}" text-anchor="middle">${opts.empty(mo)}</text>`;
+    } else if (labelled.has(i) && totals[i] > 0) {
+      svg += `<text class="val" x="${x + bw / 2}" y="${y(totals[i]) - 6}" text-anchor="middle">${rm(totals[i])}</text>`;
+    }
+    if (i % step === 0) svg += `<text x="${m.l + band * i + band / 2}" y="${H - 8}" text-anchor="middle">${mlabel(mo)}</text>`;
+    svg += `<rect class="hit" data-i="${i}" x="${m.l + band * i}" y="${m.t}" width="${band}" height="${ih}" fill="transparent"/>`;
+  });
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  el.querySelectorAll(".hit").forEach(r => {
+    const i = +r.dataset.i, mo = months[i];
+    r.addEventListener("mousemove", e => {
+      r.setAttribute("fill", "var(--wash)");
+      const lines = series.map(k => ({ k, v: get(mo, k) || 0 })).filter(s => s.v > 0).reverse()
+        .map(s => `<div class="row"><span><i style="background:${opts.color ? opts.color(s.k) : SLOT[s.k]}"></i>${esc(opts.seriesLabel ? opts.seriesLabel(s.k) : s.k)}</span><span>${rm(s.v, 0)}</span></div>`).join("");
+      const extra = opts.tipNote ? opts.tipNote(mo) : "";
+      showTip(e, `<b>${mlong(mo)}</b>${lines || '<div class="muted">No cost</div>'}${series.length > 1 ? `<div class="row tot"><span>Total</span><span>${rm(totals[i], 0)}</span></div>` : ""}${opts.tipExtra ? opts.tipExtra(mo) : ""}${extra ? `<div class="note">${extra}</div>` : ""}`);
+    });
+    r.addEventListener("mouseleave", () => { r.setAttribute("fill", "transparent"); hideTip(); });
+  });
+}
+
+function legend(el, series, withPartial) {
+  el.innerHTML = series.map(k => `<span><i style="background:${SLOT[k]}"></i>${esc(k)}</span>`).join("") +
+    (withPartial ? `<span><i class="partial"></i>Still being billed</span>` : "");
+}
+
+function monthTable(el, months, series, get, note) {
+  let h = `<table><thead><tr><th>Month</th>${series.map(s => `<th>${esc(s)}</th>`).join("")}<th>Total</th></tr></thead><tbody>`;
+  for (const mo of months) {
+    const vals = series.map(s => get(mo, s) || 0), t = vals.reduce((a, b) => a + b, 0);
+    h += `<tr><td>${mlong(mo)}${note && note(mo) ? ` <span class="muted">(${note(mo)})</span>` : ""}</td>${vals.map(v => `<td>${v ? rm(v, 0) : "–"}</td>`).join("")}<td>${rm(t, 0)}</td></tr>`;
+  }
+  el.innerHTML = h + "</tbody></table>";
+}
+
+// ---------- sections ----------
+const firstInv = DATA.invoices[0], lastInv = DATA.invoices[DATA.invoices.length - 1];
+const allTreatment = [...new Set(DATA.facts.map(f => f[1]))].sort();
+function winStart() {
+  const n = PERIODS[state.period];
+  return n ? mfrom(Math.max(mindex(firstInv), mindex(lastInv) - n + 1)) : firstInv;
+}
+const periodText = () => state.period === "All" ? `${mlong(firstInv)} to ${mlong(lastInv)}`
+  : winStart() === lastInv ? mlong(lastInv) : `${mlong(winStart())} to ${mlong(lastInv)}`;
+const invoiceMonthsInPeriod = () => monthRange(winStart(), lastInv);
+// Matrix rows: from 3 months before the window (earlier ones are tiny tails, grouped as "Before").
+const trtStartFor = start => allTreatment.find(m => mindex(m) >= mindex(start) - 3) || allTreatment[0];
+// Treatment chart never starts before the first invoice month: invoices before it are not available, so
+// earlier treatment months can never be complete.
+const treatmentMonthsInPeriod = () => monthRange(winStart(), lastInv);
+function partialReason(mo) {
+  return mindex(mo) >= mindex(lastInv) - 1 ? "still being billed" : "";
+}
+
+function renderTiles() {
+  const list = rows();
+  const net = list.reduce((s, f) => s + f[6], 0), claims = list.reduce((s, f) => s + f[5], 0);
+  const cpRows = list.filter(f => !noCopay.has(f[0]));
+  const copay = cpRows.reduce((s, f) => s + f[7], 0);
+  const cpBase = cpRows.filter(f => copayTypes.has(f[2]) && f[3] === "Panel" && mindex(f[1]) >= mindex("2026-01"));
+  const cpRate = cpBase.reduce((s, f) => s + f[7], 0) / Math.max(1, cpBase.reduce((s, f) => s + f[6] + f[7], 0));
+  const months = new Set(list.map(f => f[0])).size || 1;
+  $("tiles").innerHTML = `
+    <div class="tile hero"><div class="k">Billed to company</div><div class="v">${rm(net)}</div>
+      <div class="n">${rm(net, 2)} across ${months} invoice month${months > 1 ? "s" : ""} · ${rm(net / months)} a month on average</div></div>
+    <div class="tile"><div class="k">Claims</div><div class="v">${int(claims)}</div><div class="n">${int(Math.round(claims / months))} a month on average</div></div>
+    <div class="tile"><div class="k">Average company cost per claim</div><div class="v">${rm(claims ? net / claims : 0, 2)}</div><div class="n">After copay</div></div>
+    <div class="tile"><div class="k">Employee copay (reported)</div><div class="v">${rm(copay)}</div>
+      <div class="n">${cpBase.length ? `${pct(cpRate)} of panel GP, dental, optical, pharmacy bills` : "None in this selection"}${noCopay.size ? ` · not in ${[...noCopay].map(mlabel).join(", ")} files` : ""}</div></div>`;
+}
+
+function renderInvoice() {
+  const series = presentVisits.filter(v => state.visits.has(v));
+  const agg = sumBy(rows(), f => f[0] + "|" + f[2]);
+  const get = (mo, k) => agg.get(mo + "|" + k)?.net;
+  const cnt = sumBy(rows(), f => f[0]);
+  legend($("legendInvoice"), series);
+  const invoiceMonths = invoiceMonthsInPeriod();
+  stackedColumns($("chartInvoice"), invoiceMonths, series, get, {
+    label: "Company cost by invoice month", wide: true,
+    tipExtra: mo => `<div class="row"><span>Claims</span><span>${int(cnt.get(mo)?.claims || 0)}</span></div>`,
+    tipNote: mo => {
+      const tabs = DATA.sources.filter(s => s.invoice === mo);
+      return tabs.length > 1 ? `This invoice combined ${tabs.length} tabs: ${tabs.map(t => esc(t.tab)).join(" + ")}.` : "";
+    },
+  });
+  monthTable($("tableInvoice"), invoiceMonths, series, get);
+}
+
+function renderTreatment() {
+  const series = presentVisits.filter(v => state.visits.has(v));
+  const list = rows({ by: "treatment" }), treatmentMonths = treatmentMonthsInPeriod();
+  const agg = sumBy(list, f => f[1] + "|" + f[2]);
+  const get = (mo, k) => agg.get(mo + "|" + k)?.net;
+  const cnt = sumBy(list, f => f[1]);
+  legend($("legendTreatment"), series, true);
+  stackedColumns($("chartTreatment"), treatmentMonths, series, get, {
+    label: "Company cost by treatment month",
+    partial: mo => !!partialReason(mo),
+    tipExtra: mo => {
+      const c = cnt.get(mo);
+      return c ? `<div class="row"><span>Claims</span><span>${int(c.claims)}</span></div><div class="row"><span>Per claim</span><span>${rm(c.net / c.claims, 2)}</span></div>` : "";
+    },
+    tipNote: mo => {
+      const r = partialReason(mo);
+      return (mo === "2026-01" ? "Copay starts with this month. " : "") + (r ? `Incomplete: ${r}.` : "");
+    },
+  });
+  monthTable($("tableTreatment"), treatmentMonths, series, get, partialReason);
+  const before = state.period === "All" ? rows().filter(f => mindex(f[1]) < mindex(firstInv)) : [];
+  const beforeNet = before.reduce((s, f) => s + f[6], 0);
+  $("treatmentNote").textContent = beforeNet
+    ? `Not shown: ${rm(beforeNet, 0)} (${int(before.reduce((s, f) => s + f[5], 0))} claims) for visits before ${mlong(firstInv)} that were billed in these invoices. ` +
+      `Those months can't be shown in full because invoices before ${mlong(firstInv)} aren't available.`
+    : "";
+}
+
+function renderMatrix() {
+  const invoiceMonths = invoiceMonthsInPeriod(), trtStart = trtStartFor(winStart());
+  const agg = sumBy(rows(), f => f[1] + "|" + f[0]);
+  const trt = [...new Set(rows().map(f => f[1]))].sort();
+  const early = trt.filter(m => mindex(m) < mindex(trtStart));
+  const trtRows = early.length ? ["earlier", ...trt.filter(m => mindex(m) >= mindex(trtStart))] : trt;
+  const val = (t, i) => t === "earlier" ? early.reduce((s, m) => s + (agg.get(m + "|" + i)?.net || 0), 0) : (agg.get(t + "|" + i)?.net || 0);
+  const max = Math.max(1, ...trtRows.flatMap(t => invoiceMonths.map(i => val(t, i))));
+  const shade = v => {
+    const k = Math.min(6, Math.ceil((v / max) * 6));
+    return { bg: `var(--seq-${k})`, ink: k >= 4 ? "#fff" : "var(--text-primary)" };
+  };
+  let h = `<table class="matrix"><thead><tr><th>Treated ↓ · Invoiced →</th>${invoiceMonths.map(i => `<th>${mlabel(i)}</th>`).join("")}<th>Total</th></tr></thead><tbody>`;
+  for (const t of trtRows) {
+    const vals = invoiceMonths.map(i => val(t, i)), tot = vals.reduce((a, b) => a + b, 0);
+    const name = t === "earlier" ? `Before ${mlabel(trtStart)}` : mlong(t);
+    h += `<tr><td>${name}</td>${vals.map((v, j) => {
+      if (!v) return `<td class="empty">·</td>`;
+      const s = shade(v);
+      return `<td class="cell" style="background:${s.bg};color:${s.ink}" title="Treated ${esc(name)}, invoiced ${mlong(invoiceMonths[j])}: ${rm(v, 2)}">${rm(v)}</td>`;
+    }).join("")}<td>${rm(tot)}</td></tr>`;
+  }
+  const colTot = invoiceMonths.map(i => trtRows.reduce((s, t) => s + val(t, i), 0));
+  h += `</tbody><tfoot><tr><td>Total invoiced</td>${colTot.map(v => `<td>${rm(v)}</td>`).join("")}<td>${rm(colTot.reduce((a, b) => a + b, 0))}</td></tr></tfoot></table>`;
+  $("matrix").innerHTML = h;
+}
+
+function renderLag() {
+  const buckets = ["Same month", "1 month later", "2 months later", "3 months later", "4+ months later"];
+  const sums = [0, 0, 0, 0, 0];
+  // Exclude treatment months before the first invoice: their early billing is not loaded and would skew lag upward.
+  for (const f of rows()) {
+    if (mindex(f[1]) < mindex(firstInv)) continue;
+    const lag = Math.max(0, mindex(f[0]) - mindex(f[1]));
+    sums[Math.min(4, lag)] += f[6];
+  }
+  const tot = sums.reduce((a, b) => a + b, 0) || 1;
+  $("lagBars").innerHTML = buckets.map((b, i) => `<div class="bar-row"><span class="lab">${b}</span>
+    <span class="track"><div class="fill" style="width:${(sums[i] / tot) * 100}%"></div></span>
+    <span class="num">${pct(sums[i] / tot)}</span></div>`).join("") +
+    `<p class="muted" style="margin:8px 0 0;font-size:12px">Treatment months from ${mlong(firstInv)} onwards.</p>`;
+}
+
+function renderCopay() {
+  const agg = sumBy(rows(), f => f[0]);
+  const invoiceMonths = invoiceMonthsInPeriod();
+  stackedColumns($("chartCopay"), invoiceMonths, ["copay"], (mo) => noCopay.has(mo) ? 0 : agg.get(mo)?.copay, {
+    label: "Employee copay by invoice month", height: 220,
+    color: () => "var(--s1)", seriesLabel: () => "Employee copay",
+    empty: mo => noCopay.has(mo) ? "n/a" : "",
+    tipNote: mo => noCopay.has(mo) ? "This invoice file has no copay column." : "",
+  });
+}
+
+function renderVisitTable() {
+  const list = rows();
+  const agg = sumBy(list, f => f[2]);
+  const cpAgg = sumBy(list.filter(f => !noCopay.has(f[0])), f => f[2]);
+  const total = list.reduce((s, f) => s + f[6], 0) || 1;
+  let h = `<table><thead><tr><th>Visit type</th><th>Copay applies</th><th>Claims</th><th>Company cost</th><th>Share</th><th>Per claim</th><th>Employee copay</th><th>Copay rate</th></tr></thead><tbody>`;
+  let T = { claims: 0, net: 0, copay: 0 };
+  for (const v of presentVisits) {
+    const a = agg.get(v); if (!a) continue;
+    const c = cpAgg.get(v) || { net: 0, copay: 0 };
+    T.claims += a.claims; T.net += a.net; T.copay += c.copay;
+    h += `<tr><td><span class="swatch" style="background:${SLOT[v]}"></span>${esc(v)}</td><td>${copayTypes.has(v) ? "Yes" : "No"}</td>
+      <td>${int(a.claims)}</td><td>${rm(a.net, 0)}</td><td>${pct(a.net / total)}</td><td>${rm(a.net / a.claims, 2)}</td>
+      <td>${c.copay ? rm(c.copay, 0) : "–"}</td><td>${c.copay ? pct(c.copay / (c.net + c.copay)) : "–"}</td></tr>`;
+  }
+  h += `</tbody><tfoot><tr><td>Total</td><td></td><td>${int(T.claims)}</td><td>${rm(T.net, 0)}</td><td>100%</td><td>${rm(T.net / Math.max(1, T.claims), 2)}</td><td>${rm(T.copay, 0)}</td><td></td></tr></tfoot></table>`;
+  $("visitTable").innerHTML = h;
+}
+
+function renderDiagnoses() {
+  const d = DATA.topDiagnoses;
+  const max = Math.max(1, ...d.map(x => x[2]));
+  $("diagBars").innerHTML = d.map(([name, n, net]) => `<div class="bar-row"><span class="lab" title="${esc(name)}">${esc(name.charAt(0) + name.slice(1).toLowerCase())}</span>
+    <span class="track"><div class="fill" style="width:${(net / max) * 100}%"></div></span>
+    <span class="num">${rm(net, 0)} · ${int(n)}</span></div>`).join("") +
+    `<p class="muted" style="margin:8px 0 0;font-size:12px">Whole period, all visit types (not affected by filters). Figures are company cost · number of claims.</p>`;
+}
+
+function renderNotes() {
+  $("coverage").textContent = `Invoices ${mlong(firstInv)} to ${mlong(lastInv)} · ${int(DATA.facts.reduce((s, f) => s + f[5], 0))} claims · rebuilt ${DATA.built}`;
+  $("noCopayNote").textContent = noCopay.size
+    ? `The ${[...noCopay].map(mlong).join(", ")} files have none, so copay totals leave those months out.` : "";
+  $("sources").innerHTML = `<table><thead><tr><th>File / tab</th><th>Invoice month</th><th>Claims</th><th>Claims add up to</th><th>File's total row</th><th>Copay column</th></tr></thead><tbody>` +
+    DATA.sources.map(s => {
+      const ok = s.stated === null || Math.abs(s.stated - s.parsed) <= 0.5;
+      return `<tr><td>${esc(s.file.replace(/\.xlsx?$/i, ""))} / ${esc(s.tab)}</td><td>${mlong(s.invoice)}</td><td>${int(s.claims)}</td><td>${rm(s.parsed, 2)}</td>
+        <td><span class="${ok ? "ok" : "flag"}">${s.stated === null ? "–" : rm(s.stated, 2)}</span></td><td>${s.copay_column ? "Yes" : "No"}</td></tr>`;
+    }).join("") + `</tbody></table>`;
+  $("warnings").innerHTML = DATA.warnings.map(w => `<li><span class="flag">${esc(w)}</span></li>`).join("");
+}
+
+// ---------- filters ----------
+function renderFilters() {
+  $("visitChips").innerHTML = presentVisits.map(v =>
+    `<button class="chip" type="button" data-v="${esc(v)}" aria-pressed="${state.visits.has(v)}"><span class="dot" style="background:${SLOT[v]}"></span>${esc(v)}</button>`).join("");
+  const seg = (el, key, opts) => {
+    el.innerHTML = opts.map(o => `<button type="button" data-o="${o}" aria-pressed="${state[key] === o}">${o}</button>`).join("");
+    el.querySelectorAll("button").forEach(b => b.onclick = () => { state[key] = b.dataset.o; renderFilters(); renderAll(); });
+  };
+  seg($("panelSeg"), "panel", ["All", "Panel", "Non-panel"]);
+  seg($("whoSeg"), "who", ["All", "Employee", "Dependant"]);
+  seg($("periodSeg"), "period", Object.keys(PERIODS));
+  $("visitChips").querySelectorAll(".chip").forEach(b => b.onclick = e => {
+    const v = b.dataset.v;
+    if (e.altKey || e.metaKey) { state.visits = new Set([v]); }              // alt-click: only this one
+    else if (state.visits.has(v) && state.visits.size > 1) state.visits.delete(v);
+    else state.visits.add(v);
+    renderFilters(); renderAll();
+  });
+}
+
+function renderAll() {
+  renderTiles(); renderInvoice(); renderTreatment(); renderMatrix(); renderLag(); renderCopay(); renderVisitTable();
+}
+
+// ---------- theme ----------
+const root = document.documentElement;
+function isDark() { return root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; }
+function syncThemeBtn() { $("themeBtn").textContent = isDark() ? "Light mode" : "Dark mode"; }
+try { const t = localStorage.getItem("medical-dashboard-theme"); if (t) root.dataset.theme = t; } catch (e) {}
+$("themeBtn").onclick = () => {
+  root.dataset.theme = isDark() ? "light" : "dark";
+  try { localStorage.setItem("medical-dashboard-theme", root.dataset.theme); } catch (e) {}
+  syncThemeBtn();
+};
+syncThemeBtn();
+
+// ---------- save a card as PNG ----------
+function filterSummary() {
+  const parts = [];
+  if (state.visits.size < presentVisits.length) parts.push([...state.visits].join(", "));
+  if (state.panel !== "All") parts.push(state.panel);
+  if (state.who !== "All") parts.push(state.who + "s");
+  return parts.length ? `Filtered to ${parts.join(" · ")}` : "All visit types, clinics and patients";
+}
+// Copies every computed style onto the clone so the image renders without the page's stylesheet.
+function inlineStyles(src, dst) {
+  const cs = getComputedStyle(src);
+  let css = "";
+  for (let i = 0; i < cs.length; i++) css += `${cs[i]}:${cs.getPropertyValue(cs[i])};`;
+  dst.setAttribute("style", css);
+  for (let i = 0; i < src.children.length; i++) inlineStyles(src.children[i], dst.children[i]);
+}
+async function cardToPng(card) {
+  card.classList.add("exporting");
+  const caption = document.createElement("p");
+  caption.className = "export-caption";
+  caption.textContent = `${filterSummary()} · Period: ${periodText()} · as of ${DATA.built}`;
+  card.appendChild(caption);
+  const w = card.offsetWidth, h = card.offsetHeight;
+  const clone = card.cloneNode(true);
+  inlineStyles(card, clone);
+  clone.style.margin = "0";
+  card.classList.remove("exporting");
+  caption.remove();
+  const page = getComputedStyle(document.body).backgroundColor, pad = 16, scale = 2;
+  const xhtml = new XMLSerializer().serializeToString(clone);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">` +
+    `<div xmlns="http://www.w3.org/1999/xhtml">${xhtml.replace(/^<section xmlns="[^"]*"/, "<section")}</div></foreignObject></svg>`;
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  await img.decode();
+  const canvas = document.createElement("canvas");
+  canvas.width = (w + pad * 2) * scale; canvas.height = (h + pad * 2) * scale;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+  ctx.fillStyle = page; ctx.fillRect(0, 0, w + pad * 2, h + pad * 2);
+  ctx.drawImage(img, pad, pad, w, h);
+  return canvas;
+}
+function addSaveButtons() {
+  document.querySelectorAll(".card:not([data-noexport])").forEach(card => {
+    const title = card.querySelector("h2").textContent;
+    const bar = document.createElement("div");
+    bar.className = "card-actions";
+    bar.innerHTML = `<button type="button" class="save-btn">Image for email</button>`;
+    bar.firstChild.onclick = async () => {
+      const btn = bar.firstChild;
+      btn.textContent = "Preparing…";
+      try {
+        openImage(await cardToPng(card), `${title} - ${mlong(lastInv)}.png`);
+      } catch (e) {
+        console.error(e);
+        alertText("Couldn't create the image. Use Win + Shift + S to take a screenshot instead.");
+      }
+      btn.textContent = "Image for email";
+    };
+    card.appendChild(bar);
+  });
+}
+// Downloads are blocked on the shared link, so the image opens in a preview to copy or right-click save.
+function openImage(canvas, filename) {
+  const box = $("imgBox"), url = canvas.toDataURL("image/png");
+  $("imgPreview").src = url;
+  $("imgStatus").textContent = "";
+  const dl = $("imgDownload");
+  dl.hidden = location.protocol !== "file:";
+  dl.onclick = () => { const a = document.createElement("a"); a.download = filename; a.href = url; a.click(); };
+  $("imgCopy").onclick = async () => {
+    try {
+      const blob = new Promise(res => canvas.toBlob(res, "image/png"));
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      $("imgStatus").textContent = "Copied. Paste it into your email with Ctrl + V.";
+    } catch (e) {
+      $("imgStatus").textContent = "Copy isn't allowed here. Right-click the image and choose Copy image.";
+    }
+  };
+  box.hidden = false;
+  $("imgClose").focus();
+}
+function alertText(msg) { $("imgPreview").removeAttribute("src"); $("imgStatus").textContent = msg; $("imgDownload").hidden = true; $("imgBox").hidden = false; }
+$("imgClose").onclick = () => { $("imgBox").hidden = true; };
+$("imgBox").addEventListener("click", e => { if (e.target.id === "imgBox") $("imgBox").hidden = true; });
+addEventListener("keydown", e => { if (e.key === "Escape") $("imgBox").hidden = true; });
+
+renderFilters(); renderAll(); renderDiagnoses(); renderNotes(); addSaveButtons();
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { renderInvoice(); renderTreatment(); renderCopay(); }, 120); });
+</script>
+</body>
+</html>
